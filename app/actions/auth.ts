@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { cookies, headers } from 'next/headers'
 import { sessionScope } from '@/lib/supabase/session-scope'
+import { registerAccount, registrationMessage, type RegistrationResult } from '@/lib/supabase/register-account'
 import { mergeGuestCart } from './cart'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -129,93 +130,60 @@ export async function login(formData: FormData) {
 }
 
 export async function signup(formData: FormData) {
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  if (scope === 'admin') redirect('/admin/login')
+  const role = scope === 'seller' ? 'seller' : 'customer'
+  const signupPath = role === 'seller' ? '/seller/signup' : '/signup'
+  const loginPath = role === 'seller' ? '/seller/login' : '/login'
+
   const parsed = SignupSchema.safeParse({
     email: formData.get('email')?.toString().trim(),
     password: formData.get('password')?.toString(),
-    name: formData.get('name')?.toString(),
-    role: formData.get('role')?.toString(),
-    currentPath: formData.get('currentPath')?.toString(),
+    name: formData.get('name')?.toString().trim(),
+    role,
+    currentPath: signupPath,
     redirectTo: formData.get('redirectTo')?.toString()
   })
 
   if (!parsed.success) {
-    const errorMsg = parsed.error.message || 'Invalid input'
-    const currentPath = safeInternalPath(formData.get('currentPath')?.toString())
-    const separator = currentPath.includes('?') ? '&' : '?'
-    return redirect(`${currentPath}${separator}error=${encodeURIComponent(errorMsg)}`)
+    const errorMsg = parsed.error.issues[0]?.message || 'Invalid input'
+    return redirect(`${signupPath}?error=${encodeURIComponent(errorMsg)}`)
   }
 
   const { email, password, name } = parsed.data
-  const scope = sessionScope((await headers()).get('x-pathname') || '/')
-  if (scope === 'admin') redirect('/admin/login')
-  const role = scope === 'seller' ? 'seller' : 'customer'
-  const currentPath = safeInternalPath(parsed.data.currentPath)
   const redirectTo = safeInternalPath(parsed.data.redirectTo)
-  const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-
-  // 1. Create the user safely and auto-confirm them
-  const { data, error } = await adminClient.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { role, name }
-  })
-
-  if (error) {
-    if (error.message.includes('already been registered') || error.message.includes('already registered')) {
-      const separator = currentPath.includes('?') ? '&' : '?'
-      if (role === 'seller') {
-        return redirect(`/seller/login${separator}error=${encodeURIComponent('This email is already registered. Please use an existing seller account or a different email.')}`)
-      }
-      return redirect(`/login${separator}error=${encodeURIComponent('You already have an account. Please log in.')}`)
-    }
-    const separator = currentPath.includes('?') ? '&' : '?'
-    return redirect(`${currentPath}${separator}error=${encodeURIComponent('Registration failed. Please try again.')}`)
+  let result: RegistrationResult
+  try {
+    const adminClient = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } },
+    )
+    result = await registerAccount(adminClient, createClient, { email, password, name, role })
+  } catch {
+    result = { ok: false, stage: 'create_user', code: 'auth_configuration_error', accountCreated: false }
   }
 
-  if (data?.user) {
-    // 2. Failsafe profile creation
-    const { data: existingProfile } = await adminClient.from('profiles').select('id').eq('id', data.user.id).single()
-    if (!existingProfile) {
-      await adminClient.from('profiles').insert({
-        id: data.user.id,
-        email: data.user.email,
-        role: role,
-        name: name
-      })
-    }
-
-    // Automatically create the store for sellers during signup
-    if (role === 'seller') {
-      const baseSlug = (name || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
-      const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-6)}`
-      
-      const { data: existingStore } = await adminClient.from('stores').select('id').eq('owner_id', data.user.id).single()
-      if (!existingStore) {
-        await adminClient.from('stores').insert({
-          owner_id: data.user.id,
-          name: name || 'My Store',
-          slug: uniqueSlug,
-          description: 'A premium store on NOVA.',
-          status: 'pending'
-        })
-      }
-    }
-
-    // 3. Log the user in so their session is immediately ready
-    const supabase = await createClient()
-    await supabase.auth.signInWithPassword({ email, password })
-    
-    try {
-      await mergeGuestCart(data.user.id)
-    } catch (e) {
-      console.error("Failed to merge cart:", e)
-    }
+  if (!result.ok) {
+    const reference = crypto.randomUUID().slice(0, 8)
+    // Log only safe diagnostics: never log passwords, emails, keys or raw errors.
+    console.error('NOVA registration failed', {
+      reference, stage: result.stage, code: result.code, status: result.status, role,
+      accountCreated: result.accountCreated
+    })
+    const duplicate = result.code === 'email_exists' || result.code === 'user_already_exists'
+    const destination = duplicate || result.accountCreated ? loginPath : signupPath
+    const detail = registrationMessage(result)
+    return redirect(`${destination}?error=${encodeURIComponent(`${detail} (Ref: ${reference})`)}`)
   }
 
-  if (role === 'seller') return redirect('/seller')
-  if (redirectTo && redirectTo.startsWith('/')) redirect(redirectTo)
-  redirect('/')
+  if (role === 'seller') return redirect('/seller/pending')
+  try {
+    await mergeGuestCart(result.userId)
+  } catch {
+    console.warn('NOVA customer cart merge failed after signup')
+  }
+  redirect(redirectTo)
 }
 
 export async function logout() {
