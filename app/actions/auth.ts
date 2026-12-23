@@ -7,6 +7,11 @@ import { mergeGuestCart } from './cart'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
+function safeInternalPath(value: string | undefined, fallback = '/'): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(value)) return fallback
+  return value
+}
+
 const LoginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
@@ -44,12 +49,14 @@ export async function login(formData: FormData) {
   
   if (!parsed.success) {
     const errorMsg = parsed.error.message || 'Invalid input'
-    const currentPath = formData.get('currentPath')?.toString() || '/'
+    const currentPath = safeInternalPath(formData.get('currentPath')?.toString())
     const separator = currentPath.includes('?') ? '&' : '?'
     return redirect(`${currentPath}${separator}error=${encodeURIComponent(errorMsg)}`)
   }
 
-  const { email, password, rememberMe, currentPath, redirectTo } = parsed.data
+  const { email, password, rememberMe } = parsed.data
+  const currentPath = safeInternalPath(parsed.data.currentPath)
+  const redirectTo = safeInternalPath(parsed.data.redirectTo)
 
   const cookieStore = await cookies()
   cookieStore.set('nova-remember-me', rememberMe ? 'true' : 'false', { path: '/' })
@@ -82,7 +89,7 @@ export async function login(formData: FormData) {
       await adminClient.from('profiles').insert({
         id: data.user.id,
         email: data.user.email,
-        role: data.user.user_metadata?.role || 'customer',
+        role: 'customer',
         name: data.user.user_metadata?.name || ''
       })
     }
@@ -92,7 +99,7 @@ export async function login(formData: FormData) {
       if (profileCheck?.role === 'platform_admin') {
         return redirect('/admin')
       } else {
-        await supabase.auth.signOut()
+        await supabase.auth.signOut({ scope: 'local' })
         return redirect(`/admin/login?error=${encodeURIComponent('Access denied. You do not have permission to access the Admin Panel.')}`)
       }
     }
@@ -129,12 +136,14 @@ export async function signup(formData: FormData) {
 
   if (!parsed.success) {
     const errorMsg = parsed.error.message || 'Invalid input'
-    const currentPath = formData.get('currentPath')?.toString() || '/'
+    const currentPath = safeInternalPath(formData.get('currentPath')?.toString())
     const separator = currentPath.includes('?') ? '&' : '?'
     return redirect(`${currentPath}${separator}error=${encodeURIComponent(errorMsg)}`)
   }
 
-  const { email, password, name, role, currentPath, redirectTo } = parsed.data
+  const { email, password, name, role } = parsed.data
+  const currentPath = safeInternalPath(parsed.data.currentPath)
+  const redirectTo = safeInternalPath(parsed.data.redirectTo)
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
   // 1. Create the user safely and auto-confirm them
@@ -204,7 +213,7 @@ export async function signup(formData: FormData) {
 
 export async function logout() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+  await supabase.auth.signOut({ scope: 'local' })
   
   const { headers } = await import('next/headers')
   const headerList = await headers()
