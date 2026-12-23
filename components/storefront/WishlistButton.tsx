@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Heart } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { useStorefront } from '@/components/storefront/StorefrontProvider'
 import { toggleWishlist } from '@/app/actions/wishlist'
 import { toast } from 'sonner'
@@ -16,26 +15,31 @@ export function WishlistButton({ productId, variant = 'default' }: { productId: 
   const router = useRouter()
   const searchParams = useSearchParams()
 
+  const pending = useRef(false)
   const handleToggle = async (e?: React.MouseEvent | null) => {
     if (e) {
       e.preventDefault()
       e.stopPropagation()
     }
 
+    if (pending.current) return
+    pending.current = true
     toggleWishlistLocal(productId)
     
     try {
       await toggleWishlist(productId)
       if (!isWishlisted) toast.success('Added to Wishlist')
       else toast.info('Removed from Wishlist')
-    } catch (err: any) {
+    } catch (err: unknown) {
       toggleWishlistLocal(productId) // revert
-      if (err.message === "AUTH_REQUIRED") {
+      if (err instanceof Error && err.message === "AUTH_REQUIRED") {
         toast.error("Please log in or sign up to continue.")
         router.push(`/signup?redirect=${encodeURIComponent(pathname + '?action=add_to_wishlist&product_id=' + productId)}`)
       } else {
         toast.error('Failed to update wishlist')
       }
+    } finally {
+      pending.current = false
     }
   }
 
