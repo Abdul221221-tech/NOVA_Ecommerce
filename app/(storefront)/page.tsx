@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { buttonVariants } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
+import { catalogSignal, getCatalogNavigation } from '@/lib/storefront/catalog-navigation'
 import { ProductCard } from '@/components/storefront/ProductCard'
 import { PersonalizedFeed } from '@/components/storefront/PersonalizedFeed'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
@@ -27,110 +28,83 @@ const categoryImages: Record<string, string> = {
 export default async function StorefrontHome() {
   const supabase = await createClient()
 
-  // 1. Fetch Categories (Only those with active products)
-  const { data: catProducts } = await supabase.from('products').select('category_id').eq('status', 'active').not('category_id', 'is', null)
-  const activeCatIds = new Set(catProducts?.map(p => p.category_id))
-  
-  const { data: categories } = await supabase.from('categories').select('*').order('name')
-  const activeCategories = (categories || []).filter(c => activeCatIds.has(c.id))
+  // Start independent read-only catalog requests together. The request-scoped
+  // navigation data is shared with the storefront layout.
+  const baseProducts = () => supabase.from('products')
+    .select(`
+      id, title, price, compare_at_price, description, brand,
+      categories!inner ( id, name, slug ),
+      stores!inner ( name, slug, status, promotions ( code, discount_type, value, is_active, starts_at, expires_at ) ),
+      product_images ( url, sort_order ),
+      reviews ( rating ),
+      product_variants ( id, size, color )
+    `)
+    .eq('status', 'active')
+    .eq('stores.status', 'approved')
+    .abortSignal(catalogSignal())
 
-  // 1b. Fetch Category Representative Images
-  const categoriesWithImages = activeCategories.length > 0 ? await Promise.all(activeCategories.map(async (cat) => {
+  const fetchHeroProduct = async (categorySlug: string) => {
     const { data } = await supabase
       .from('products')
-      .select('product_images(url)')
-      .eq('categories.slug', cat.slug)
+      .select(`id, categories!inner(slug), stores!inner(status), product_images(url)`)
+      .eq('categories.slug', categorySlug)
       .eq('status', 'active')
+      .eq('stores.status', 'approved')
       .order('created_at', { ascending: false })
       .limit(1)
+      .abortSignal(catalogSignal())
       .maybeSingle()
-    
+    return data?.product_images?.[0]?.url || categoryImages[categorySlug]
+  }
+
+  const navigation = getCatalogNavigation()
+  const categoryImagesPromise = navigation.then(async ({ activeCategories }) => Promise.all(activeCategories.map(async (cat) => {
+    const { data } = await supabase
+      .from('products')
+      .select('stores!inner(status), product_images(url)')
+      .eq('category_id', cat.id)
+      .eq('status', 'active')
+      .eq('stores.status', 'approved')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .abortSignal(catalogSignal())
+      .maybeSingle()
     return {
       id: cat.id,
       name: cat.name,
       slug: cat.slug,
       imageUrl: data?.product_images?.[0]?.url || categoryImages[cat.slug] || categoryImages['accessories']
     }
-  })) : []
-
-  // 1c. Fetch Distinct Brands
-  const { data: brandProds } = await supabase.from('products').select('brand').eq('status', 'active').not('brand', 'is', null)
-  const uniqueBrands = brandProds ? (Array.from(new Set(brandProds.map(p => p.brand).filter(Boolean))) as string[]).sort() : []
-
-  // 2. Fetch "Just Arrived" (Recent 10) - Note: backend sort logic is currently created_at DESC
-  const { data: justArrived } = await supabase
-    .from('products')
-    .select(`
-      id, title, price, compare_at_price, description, brand,
-      categories!inner ( id, name, slug ),
-      stores!inner ( name, slug, status, promotions ( code, discount_type, value, is_active, starts_at, expires_at ) ),
-      product_images ( url, sort_order ),
-      reviews ( rating ),
-      product_variants ( id, size, color )
-    `)
-    .eq('status', 'active')
-    .eq('stores.status', 'approved')
-    .order('created_at', { ascending: false })
-    .limit(10)
-
-  // 3. Fetch "Best Selling" - Note: backend sort logic is currently price DESC as a proxy for premium/best-selling
-  const { data: bestSelling } = await supabase
-    .from('products')
-    .select(`
-      id, title, price, compare_at_price, description, brand,
-      categories!inner ( id, name, slug ),
-      stores!inner ( name, slug, status, promotions ( code, discount_type, value, is_active, starts_at, expires_at ) ),
-      product_images ( url, sort_order ),
-      reviews ( rating ),
-      product_variants ( id, size, color )
-    `)
-    .eq('status', 'active')
-    .eq('stores.status', 'approved')
-    .order('price', { ascending: false })
-    .limit(10)
-
-  // 4. Fetch "Trending" - Note: backend sort logic is currently random/featured proxy (e.g. by title) for variety to support tabs
-  const { data: trending } = await supabase
-    .from('products')
-    .select(`
-      id, title, price, compare_at_price, description, brand,
-      categories!inner ( id, name, slug ),
-      stores!inner ( name, slug, status, promotions ( code, discount_type, value, is_active, starts_at, expires_at ) ),
-      product_images ( url, sort_order ),
-      reviews ( rating ),
-      product_variants ( id, size, color )
-    `)
-    .eq('status', 'active')
-    .eq('stores.status', 'approved')
-    .order('title', { ascending: true })
-    .limit(20)
-
-  // 4. Fetch Hero & Promo Images
-  const fetchHeroProduct = async (categorySlug: string) => {
-    const { data } = await supabase
-      .from('products')
-      .select(`id, categories!inner(slug), product_images(url)`)
-      .eq('categories.slug', categorySlug)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    return data?.product_images?.[0]?.url || categoryImages[categorySlug]
-  }
+  })))
 
   const [
+    { activeBrands: uniqueBrands, unavailable },
+    categoriesWithImages,
+    recentResult,
+    bestSellingResult,
+    trendingResult,
     heroFootwearUrl,
     heroApparelUrl,
     heroHomeUrl,
     promoAccessoriesUrl,
-    promoElectronicsUrl
+    promoElectronicsUrl,
   ] = await Promise.all([
+    navigation,
+    categoryImagesPromise,
+    baseProducts().order('created_at', { ascending: false }).limit(10),
+    baseProducts().order('price', { ascending: false }).limit(10),
+    baseProducts().order('title', { ascending: true }).limit(20),
     fetchHeroProduct('footwear'),
     fetchHeroProduct('apparel-men'),
     fetchHeroProduct('home-living'),
     fetchHeroProduct('accessories'),
-    fetchHeroProduct('electronics')
+    fetchHeroProduct('electronics'),
   ])
+
+  const justArrived = recentResult.data
+  const bestSelling = bestSellingResult.data
+  const trending = trendingResult.data
+  const catalogUnavailable = unavailable || Boolean(recentResult.error || bestSellingResult.error || trendingResult.error)
 
   const heroSlides = [
     {
@@ -161,6 +135,11 @@ export default async function StorefrontHome() {
 
   return (
     <div className="flex flex-col items-center">
+      {catalogUnavailable && (
+        <div role="status" className="w-full px-4 py-3 text-center text-sm text-muted-foreground bg-muted">
+          Some catalog data is temporarily unavailable. Please refresh to try again.
+        </div>
+      )}
       
       {/* Hero & Promo Section */}
       <section className="w-full bg-background pt-4 pb-12">

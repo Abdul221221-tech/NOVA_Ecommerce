@@ -1,12 +1,11 @@
-import Link from 'next/link'
+import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
-import { Button } from '@/components/ui/button'
+import { getCatalogNavigation } from '@/lib/storefront/catalog-navigation'
 import { StorefrontProvider } from '@/components/storefront/StorefrontProvider'
 import { Header } from '@/components/storefront/Header'
 import { WorkingSetDock } from '@/components/storefront/WorkingSetDock'
 import { TheThread } from '@/components/storefront/TheThread'
 import { PageTransition } from '@/components/shared/PageTransition'
-import { NewsletterForm } from '@/components/storefront/NewsletterForm'
 import { SearchChips } from '@/components/storefront/SearchChips'
 import { TrustStrip } from '@/components/storefront/TrustStrip'
 import { Footer } from '@/components/storefront/Footer'
@@ -14,35 +13,36 @@ import { MobileBottomNav } from '@/components/storefront/MobileBottomNav'
 import { fetchNotifications } from '@/app/actions/notifications'
 
 import { NotificationData } from '@/app/actions/notifications'
+import StorefrontLoading from './loading'
 
-export default async function StorefrontLayout({
+export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<StorefrontLoading />}><StorefrontContent>{children}</StorefrontContent></Suspense>
+}
+
+async function StorefrontContent({
   children,
 }: {
   children: React.ReactNode
 }) {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [{ data: { user } }, { activeCategories, activeBrands }] = await Promise.all([
+    supabase.auth.getUser(),
+    getCatalogNavigation(),
+  ])
   
   let role = 'customer'
   let profile = null
   let notificationsData: { notifications: NotificationData[], unreadCount: number } = { notifications: [], unreadCount: 0 }
 
   if (user) {
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+    const [{ data }, notifications] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).single(),
+      fetchNotifications(),
+    ])
     profile = data
     role = profile?.role || 'customer'
-    notificationsData = await fetchNotifications()
+    notificationsData = notifications
   }
-
-  // Fetch dynamic categories/brands (only those with active products)
-  const { data: catProducts } = await supabase.from('products').select('category_id').eq('status', 'active').not('category_id', 'is', null)
-  const activeCatIds = new Set(catProducts?.map(p => p.category_id))
-  
-  const { data: categories } = await supabase.from('categories').select('*').order('name')
-  const activeCategories = (categories || []).filter(c => activeCatIds.has(c.id))
-
-  const { data: brandProds } = await supabase.from('products').select('brand').eq('status', 'active').not('brand', 'is', null)
-  const activeBrands = brandProds ? (Array.from(new Set(brandProds.map(p => p.brand).filter(Boolean))) as string[]).sort() : []
 
   return (
     <div className="flex min-h-[100dvh] flex-col pb-24 md:pb-0">
@@ -64,7 +64,7 @@ export default async function StorefrontLayout({
 
         {/* Popular Searches Chip Row */}
         <div className="mt-auto">
-          <SearchChips />
+          <Suspense fallback={null}><SearchChips /></Suspense>
         </div>
 
         <TrustStrip />
