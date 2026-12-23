@@ -1,23 +1,20 @@
 import { createBrowserClient } from '@supabase/ssr'
+import { sessionCookie } from './session-scope'
 
-export function createClient() {
-  let cookieName = 'sb-nova-customer-auth-token'
-  if (typeof window !== 'undefined') {
-    const pathname = window.location.pathname
-    if (pathname.startsWith('/admin') || pathname.startsWith('/admin')) {
-      cookieName = 'sb-nova-admin-auth-token'
-    } else if (pathname.startsWith('/seller')) {
-      cookieName = 'sb-nova-seller-auth-token'
-    }
-  }
-
+function makeClient(name: string) {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookieOptions: {
-        name: cookieName,
-      }
-    }
+    { cookieOptions: { name }, isSingleton: false }
   )
+}
+const clients = new Map<string, ReturnType<typeof makeClient>>()
+export function createClient() {
+  const name = sessionCookie(typeof window === 'undefined' ? '/' : window.location.pathname)
+  if (typeof window === 'undefined') return makeClient(name)
+  const existing = clients.get(name)
+  if (existing) return existing
+  const client = makeClient(name)
+  clients.set(name, client)
+  return client
 }

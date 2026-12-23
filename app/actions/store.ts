@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { z } from 'zod'
 import { redirect } from 'next/navigation'
 
 export async function checkSlugAvailability(slug: string) {
@@ -20,29 +20,19 @@ export async function createStore(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/seller/login')
 
-  // Default to true unless explicitly set to 'false'
-  const requireApproval = process.env.REQUIRE_SELLER_APPROVAL !== 'false'
-  const status = requireApproval ? 'pending' : 'approved'
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  if (profile?.role !== 'seller') throw new Error('Seller account required')
+  const validated = z.object({
+    name: z.string().trim().min(1).max(100),
+    slug: z.string().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    description: z.string().max(2000).nullable(),
+    logoUrl: z.string().max(2048).nullable()
+  }).parse({ name, slug, description, logoUrl })
 
-  // Use service role to bypass RLS which strictly requires role='seller' for INSERT
-  const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-
-  const { error } = await adminClient.from('stores').insert({
-    owner_id: user.id,
-    name,
-    slug,
-    description,
-    logo_url: logoUrl,
-    status
+  const { error } = await supabase.from('stores').insert({
+    owner_id: user.id, name: validated.name, slug: validated.slug,
+    description: validated.description, logo_url: validated.logoUrl || null, status: 'pending'
   })
-
-  if (error) {
-    throw new Error(error.message)
-  }
-
-  if (status === 'pending') {
-    redirect('/seller/pending')
-  } else {
-    redirect('/seller')
-  }
+  if (error) throw new Error('Unable to create store')
+  redirect('/seller/pending')
 }

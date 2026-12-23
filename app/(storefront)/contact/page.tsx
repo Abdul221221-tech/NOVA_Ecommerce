@@ -107,10 +107,10 @@ export default function ContactPage() {
               Contact Support
             </div>
             <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 text-foreground">
-              Let's build something <span className="text-accent-primary bg-clip-text text-transparent bg-gradient-to-r from-accent-primary to-blue-600">amazing</span>
+              Let&apos;s build something <span className="text-accent-primary bg-clip-text text-transparent bg-gradient-to-r from-accent-primary to-blue-600">amazing</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Our world-class support team is here to assist you. Reach out today and we'll get back to you faster than you can say hello.
+              Our world-class support team is here to assist you. Reach out today and we&apos;ll get back to you faster than you can say hello.
             </p>
           </div>
 
@@ -129,7 +129,7 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-2xl mb-2 text-foreground">Email us</h3>
-                    <p className="text-muted-foreground mb-4 font-medium">We'll respond within 24 hours.</p>
+                    <p className="text-muted-foreground mb-4 font-medium">We&apos;ll respond within 24 hours.</p>
                     <a href="mailto:abdulwaheed221221@gmail.com" className="text-accent-primary font-bold text-lg hover:underline underline-offset-4 decoration-2">
                       abdulwaheed221221@gmail.com
                     </a>

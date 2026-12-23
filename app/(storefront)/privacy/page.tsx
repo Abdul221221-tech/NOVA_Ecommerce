@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">4. Data Security</h2>
           </div>
           <p className="text-muted-foreground mb-6">
-            Protecting your information is an important part of NOVA's platform architecture. We use appropriate technical and organizational safeguards designed to protect information from unauthorized access, alteration, disclosure, or destruction.
+            Protecting your information is an important part of NOVA&apos;s platform architecture. We use appropriate technical and organizational safeguards designed to protect information from unauthorized access, alteration, disclosure, or destruction.
           </p>
           
           <ul className="space-y-4 mb-6">
@@ -225,13 +225,13 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-8 shadow-sm border border-slate-100 dark:border-white/10">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-teal-500" /> 10. Children's Privacy</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-teal-500" /> 10. Children&apos;s Privacy</h2>
             <p className="text-sm text-muted-foreground">NOVA is not intentionally designed to collect personal information from children. If you believe a child has provided personal information to NOVA inappropriately, please contact us.</p>
           </section>
 
           <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-8 shadow-sm border border-slate-100 dark:border-white/10 md:col-span-2">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">11. Policy Updates</h2>
-            <p className="text-sm text-muted-foreground mb-4">We may update this Privacy Policy from time to time to reflect changes to NOVA's services, new features, changes in technology, or legal/regulatory requirements.</p>
+            <p className="text-sm text-muted-foreground mb-4">We may update this Privacy Policy from time to time to reflect changes to NOVA&apos;s services, new features, changes in technology, or legal/regulatory requirements.</p>
             <p className="text-sm text-muted-foreground">When we make significant changes, we will update the Last Updated date at the top of this page. We encourage you to review this page periodically.</p>
           </section>
         </div>

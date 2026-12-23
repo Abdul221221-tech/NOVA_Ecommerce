@@ -13,7 +13,7 @@ export default function ReturnsPage() {
       <div className="text-center mb-16">
         <h1 className="font-heading text-4xl md:text-5xl font-bold mb-6 text-slate-900 dark:text-white">Returns & Refunds</h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          At NOVA, we want you to feel confident every time you shop with us. If your purchase isn't right for you, eligible items may be returned according to the seller's return policy and NOVA's marketplace guidelines.
+          At NOVA, we want you to feel confident every time you shop with us. If your purchase isn&apos;t right for you, eligible items may be returned according to the seller&apos;s return policy and NOVA&apos;s marketplace guidelines.
         </p>
         <p className="text-sm mt-4 font-medium text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-800/50 inline-block px-6 py-3 rounded-xl border border-slate-100 dark:border-slate-800">
           Because NOVA is a multi-vendor marketplace, return eligibility, return windows, and refund conditions can vary by seller and product.
@@ -41,7 +41,7 @@ export default function ReturnsPage() {
           <div className="bg-purple-50 dark:bg-purple-900/10 p-6 rounded-3xl border border-purple-100 dark:border-purple-900/30">
             <Phone className="w-8 h-8 text-purple-600 dark:text-purple-400 mb-4" />
             <h3 className="font-bold text-slate-900 dark:text-white mb-2">Support</h3>
-            <p className="text-sm text-purple-800 dark:text-purple-200/70">We're Here to Help. Our support team can assist with return and refund issues.</p>
+            <p className="text-sm text-purple-800 dark:text-purple-200/70">We&apos;re Here to Help. Our support team can assist with return and refund issues.</p>
           </div>
         </section>
 
@@ -88,12 +88,12 @@ export default function ReturnsPage() {
             </div>
             <p className="text-muted-foreground mb-4">A product may be eligible for return when:</p>
             <ul className="list-disc pl-6 space-y-2 text-muted-foreground mb-6">
-              <li>It is within the seller's stated return period.</li>
+              <li>It is within the seller&apos;s stated return period.</li>
               <li>The product is unused or in acceptable condition.</li>
               <li>Original packaging is retained where required.</li>
               <li>Tags, accessories, manuals, or other included items are returned where applicable.</li>
               <li>The product matches the order being returned.</li>
-              <li>The return reason meets the seller's return conditions.</li>
+              <li>The return reason meets the seller&apos;s return conditions.</li>
             </ul>
             <p className="text-sm font-medium text-slate-900 dark:text-white bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 p-4 rounded-xl">
               <strong>Important:</strong> Return eligibility is determined according to the applicable seller and product policy. Always check the return information displayed on the product page before purchasing.
@@ -185,13 +185,13 @@ export default function ReturnsPage() {
                 </div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">Return Shipping</h2>
               </div>
-              <p className="text-muted-foreground mb-4 text-sm">Return shipping arrangements can vary depending on the reason for the return and the seller's policy.</p>
+              <p className="text-muted-foreground mb-4 text-sm">Return shipping arrangements can vary depending on the reason for the return and the seller&apos;s policy.</p>
               
               <h3 className="font-semibold text-slate-900 dark:text-white mb-2">Seller-Fault Issues</h3>
               <p className="text-sm text-muted-foreground mb-4">For issues such as wrong product received, damaged product, defective product, or missing components, the seller may provide return instructions or cover applicable return shipping costs, subject to verification.</p>
               
               <h3 className="font-semibold text-slate-900 dark:text-white mb-2">Change of Mind</h3>
-              <p className="text-sm text-muted-foreground">If you simply no longer want the product, return shipping may be the customer's responsibility where permitted by the seller's policy.</p>
+              <p className="text-sm text-muted-foreground">If you simply no longer want the product, return shipping may be the customer&apos;s responsibility where permitted by the seller&apos;s policy.</p>
             </section>
           </div>
         </div>
@@ -266,7 +266,7 @@ export default function ReturnsPage() {
         {/* Footer Help */}
         <div className="text-center py-8">
           <h2 className="text-2xl font-bold mb-4">Need Help With a Return?</h2>
-          <p className="text-muted-foreground mb-8">We're here to help you resolve your return or refund issue.</p>
+          <p className="text-muted-foreground mb-8">We&apos;re here to help you resolve your return or refund issue.</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/account/orders" className="w-full sm:w-auto px-8 py-3.5 bg-accent-primary text-white font-medium rounded-xl hover:bg-accent-primary/90 transition-colors shadow-lg shadow-accent-primary/20">
               View My Orders

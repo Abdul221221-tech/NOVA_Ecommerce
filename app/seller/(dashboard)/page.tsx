@@ -9,7 +9,7 @@ export default async function SellerDashboard() {
   
   const { data: store } = await supabase.from('stores').select('id, views').eq('owner_id', user.id).single()
 
-  let metrics = {
+  const metrics = {
     revenue: 0,
     orders: 0,
     products: 0,

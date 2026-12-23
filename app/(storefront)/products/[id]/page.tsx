@@ -36,7 +36,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     notFound()
   }
 
-  let images = product.product_images?.sort((a: any, b: any) => a.sort_order - b.sort_order) || []
+  const images = product.product_images?.sort((a: any, b: any) => a.sort_order - b.sort_order) || []
   
   // Requirement: Every product must have a minimum of 3 product images.
   // Pad with high-quality generic product placeholders if needed.

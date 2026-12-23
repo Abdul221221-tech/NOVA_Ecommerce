@@ -271,7 +271,7 @@ export default function HelpCenterPage() {
         <div className="bg-accent-primary/10 dark:bg-accent-primary/5 border border-accent-primary/20 rounded-[3rem] p-5 md:p-8 md:p-16 text-center max-w-[1000px] mx-auto">
           <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">Still need help?</h2>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-16">
-            Can't find the answer you're looking for? Our support team is here to assist you across multiple channels.
+            Can&apos;t find the answer you&apos;re looking for? Our support team is here to assist you across multiple channels.
           </p>
           
           <motion.div 
@@ -316,7 +316,7 @@ export default function HelpCenterPage() {
                 <Mail className="w-5 h-5 text-accent-primary group-hover:text-white transition-colors duration-250 ease-out" />
               </motion.div>
               <h3 className="font-bold text-xl mb-2">Email Support</h3>
-              <p className="text-muted-foreground text-sm mb-6">Send us a detailed message and we'll reply within 24 hours.</p>
+              <p className="text-muted-foreground text-sm mb-6">Send us a detailed message and we&apos;ll reply within 24 hours.</p>
               <Link href="/contact" className="block">
                 <motion.button 
                   whileHover={{ scale: 1.02 }}

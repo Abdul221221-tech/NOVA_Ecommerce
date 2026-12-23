@@ -11,7 +11,7 @@ export default async function PlatformAdminOrdersPage() {
   if (!user) redirect('/admin/login')
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role !== 'platform_admin' && user.user_metadata?.role !== 'platform_admin') {
+  if (profile?.role !== 'platform_admin') {
     redirect('/')
   }
 

@@ -72,7 +72,7 @@ export function AIChatWidget({ isOpen, onClose }: AIChatWidgetProps) {
                   <Bot className="w-8 h-8 text-accent-primary" />
                 </div>
                 <p className="max-w-[200px] text-sm">
-                  Hi! I'm your NOVA AI assistant. How can I help you today?
+                  Hi! I&apos;m your NOVA AI assistant. How can I help you today?
                 </p>
               </div>
             ) : (

@@ -2,7 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { sessionScope } from '@/lib/supabase/session-scope'
 import { mergeGuestCart } from './cart'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -59,7 +60,8 @@ export async function login(formData: FormData) {
   const redirectTo = safeInternalPath(parsed.data.redirectTo)
 
   const cookieStore = await cookies()
-  cookieStore.set('nova-remember-me', rememberMe ? 'true' : 'false', { path: '/' })
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  cookieStore.set(`nova-remember-me-${scope}`, rememberMe ? 'true' : 'false', { path: '/', sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' })
 
   const supabase = await createClient()
 
@@ -94,7 +96,7 @@ export async function login(formData: FormData) {
       })
     }
 
-    if (currentPath === '/admin/login' || redirectTo?.startsWith('/admin')) {
+    if (scope === 'admin') {
       const { data: profileCheck } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
       if (profileCheck?.role === 'platform_admin') {
         return redirect('/admin')
@@ -104,18 +106,20 @@ export async function login(formData: FormData) {
       }
     }
 
-    // If the user logs in from the seller login page, verify seller status via stores table
-    if (currentPath === '/seller/login' || redirectTo?.startsWith('/seller')) {
-      const { data: store } = await supabase.from('stores').select('id').eq('owner_id', data.user.id).single()
-      if (store) {
-        return redirect('/seller')
-      } else {
-        return redirect('/seller/create-store')
+    const { data: finalProfile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
+    if (scope === 'seller') {
+      if (finalProfile?.role !== 'seller') {
+        await supabase.auth.signOut({ scope: 'local' })
+        redirect('/seller/login?error=Seller+account+required')
       }
+      const { data: store } = await supabase.from('stores').select('status').eq('owner_id', data.user.id).single()
+      redirect(!store ? '/seller/create-store' : store.status === 'approved' ? '/seller' : store.status === 'suspended' ? '/seller/suspended' : '/seller/pending')
+    }
+    if (scope !== 'customer' || finalProfile?.role !== 'customer') {
+      await supabase.auth.signOut({ scope: 'local' })
+      redirect('/login?error=Customer+account+required')
     }
 
-    const { data: finalProfile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
-    if (finalProfile?.role === 'platform_admin') return redirect('/admin')
   }
 
   if (redirectTo && redirectTo.startsWith('/')) {
@@ -141,7 +145,10 @@ export async function signup(formData: FormData) {
     return redirect(`${currentPath}${separator}error=${encodeURIComponent(errorMsg)}`)
   }
 
-  const { email, password, name, role } = parsed.data
+  const { email, password, name } = parsed.data
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  if (scope === 'admin') redirect('/admin/login')
+  const role = scope === 'seller' ? 'seller' : 'customer'
   const currentPath = safeInternalPath(parsed.data.currentPath)
   const redirectTo = safeInternalPath(parsed.data.redirectTo)
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -158,7 +165,7 @@ export async function signup(formData: FormData) {
     if (error.message.includes('already been registered') || error.message.includes('already registered')) {
       const separator = currentPath.includes('?') ? '&' : '?'
       if (role === 'seller') {
-        return redirect(`/seller/login${separator}error=${encodeURIComponent('You already have a NOVA account. Please log in with your customer credentials to open a store.')}`)
+        return redirect(`/seller/login${separator}error=${encodeURIComponent('This email is already registered. Please use an existing seller account or a different email.')}`)
       }
       return redirect(`/login${separator}error=${encodeURIComponent('You already have an account. Please log in.')}`)
     }
@@ -215,16 +222,10 @@ export async function logout() {
   const supabase = await createClient()
   await supabase.auth.signOut({ scope: 'local' })
   
-  const { headers } = await import('next/headers')
-  const headerList = await headers()
-  const referer = headerList.get('referer') || ''
-  
-  if (referer.includes('/seller')) {
-    redirect('/seller/login')
-  } else if (referer.includes('/admin')) {
-    redirect('/admin/login')
-  }
-  
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  if (scope === 'seller') redirect('/seller/login')
+  if (scope === 'admin') redirect('/admin/login')
+
   redirect('/')
 }
 
@@ -279,8 +280,10 @@ export async function requestPasswordReset(formData: FormData) {
 
   const supabase = await createClient()
   const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  const target = scope === 'seller' ? '/seller/update-password' : '/update-password'
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/update-password`,
+    redirectTo: `${origin.replace(/\/$/, "")}${target}`,
   })
 
   if (error) {
@@ -302,6 +305,11 @@ export async function resetPassword(formData: FormData) {
   }
 
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Open a valid password reset link first', success: false }
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  const scope = sessionScope((await headers()).get('x-pathname') || '/')
+  if (profile?.role !== scope) return { error: 'Account type does not match this reset page', success: false }
   const { error } = await supabase.auth.updateUser({
     password: newPassword
   })

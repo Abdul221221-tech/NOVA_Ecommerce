@@ -56,7 +56,7 @@ export function DashboardOverviewClient({ metrics }: { metrics: DashboardMetrics
     <div className="space-y-8">
       <div>
         <h2 className="text-3xl font-bold tracking-tight">Dashboard Overview</h2>
-        <p className="text-muted-foreground mt-2">Welcome back to your Seller Centre. Here's what's happening with your store today.</p>
+        <p className="text-muted-foreground mt-2">Welcome back to your Seller Centre. Here&apos;s what&apos;s happening with your store today.</p>
       </div>
 
       <motion.div 

@@ -11,7 +11,7 @@ export async function updateOrderFulfillment(orderId: string, status: string, tr
   // Verify seller owns the order's store
   const { data: order } = await supabase
     .from('orders')
-    .select('store_id, customer_id')
+    .select('store_id, customer_id, status, stripe_payment_intent_id')
     .eq('id', orderId)
     .single()
 
@@ -20,7 +20,7 @@ export async function updateOrderFulfillment(orderId: string, status: string, tr
   const { data: store } = await supabase
     .from('stores')
     .select('id')
-    .eq('owner_id', user.id)
+    .eq('owner_id', user.id).eq('status', 'approved')
     .single()
 
   const isSeller = store && store.id === order.store_id
@@ -28,6 +28,10 @@ export async function updateOrderFulfillment(orderId: string, status: string, tr
   
   if (!isSeller && !isCustomer) throw new Error('Unauthorized')
 
+  if (isCustomer && status !== 'disputed') throw new Error('Customers cannot set fulfillment status')
+  if (isSeller && !['confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'].includes(status)) throw new Error('Invalid fulfillment status')
+  if (order.status === 'pending' && order.stripe_payment_intent_id !== 'COD') throw new Error('Awaiting payment confirmation')
+  if (['cancelled', 'returned', 'exchanged'].includes(order.status)) throw new Error('Order is closed')
   // Only customers can dispute, only sellers can update tracking/shipping
   if (status === 'disputed' && !isCustomer) throw new Error('Only customers can dispute')
   if (['shipped', 'delivered'].includes(status) && !isSeller) throw new Error('Only sellers can fulfill')
@@ -43,7 +47,7 @@ export async function updateOrderFulfillment(orderId: string, status: string, tr
   
   // Notify the other party
   try {
-    const { createNotification } = await import('@/app/actions/notifications');
+    const { createNotification } = await import('@/lib/notifications');
     const recipientId = isSeller ? order.customer_id : user.id; // Customer receives fulfillment updates, Admin/Seller receives dispute
     const verb = status === 'shipped' ? 'shipped' : status === 'delivered' ? 'delivered' : status;
     

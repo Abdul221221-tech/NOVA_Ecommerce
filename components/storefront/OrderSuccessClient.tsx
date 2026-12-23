@@ -150,7 +150,7 @@ export default function OrderSuccessClient({
           variants={itemVariants}
           className="text-lg text-muted-foreground mb-12 max-w-lg text-center"
         >
-          Thank you for your purchase. We've received your order and are getting it ready.
+          Thank you for your purchase. We&apos;ve received your order and are getting it ready.
         </motion.p>
 
         {/* ORDER DETAILS CARD */}

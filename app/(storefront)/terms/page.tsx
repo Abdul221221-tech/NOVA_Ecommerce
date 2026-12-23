@@ -132,7 +132,7 @@ export default function TermsPage() {
           {/* 4 & 5. Payments & Fees */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-white/10 lg:col-span-2">
             <h3 className="font-bold text-lg mb-3 flex items-center gap-2"><CreditCard className="w-5 h-5 text-accent-primary" /> 4. Payments & 5. Fees</h3>
-            <p className="text-sm text-muted-foreground mb-4"><strong>Seller Payouts:</strong> Processed through Stripe Connect. Sellers must comply with Stripe's terms for verification and compliance.</p>
+            <p className="text-sm text-muted-foreground mb-4"><strong>Seller Payouts:</strong> Processed through Stripe Connect. Sellers must comply with Stripe&apos;s terms for verification and compliance.</p>
             <p className="text-sm text-muted-foreground"><strong>Platform Fees:</strong> NOVA retains a platform fee from successful transactions, communicated during registration. Fees may be updated according to agreements.</p>
           </div>
           
@@ -152,14 +152,14 @@ export default function TermsPage() {
               <p className="text-sm text-muted-foreground mb-6">Payments are processed through secure third-party providers (Stripe). NOVA does not store raw credit card information. Transactions may be declined or require verification.</p>
               
               <h3 className="font-bold text-lg mb-3 flex items-center gap-2"><Package className="w-5 h-5 text-blue-500" /> 9. Orders & Availability</h3>
-              <p className="text-sm text-muted-foreground">Placing an order doesn't guarantee availability until processed. Orders may be cancelled due to unavailability, pricing errors, fraud, or fulfillment issues. Eligible cancelled orders will be refunded.</p>
+              <p className="text-sm text-muted-foreground">Placing an order doesn&apos;t guarantee availability until processed. Orders may be cancelled due to unavailability, pricing errors, fraud, or fulfillment issues. Eligible cancelled orders will be refunded.</p>
             </div>
             <div>
               <h3 className="font-bold text-lg mb-3 flex items-center gap-2"><Package className="w-5 h-5 text-purple-500" /> 10. Shipping & Delivery</h3>
               <p className="text-sm text-muted-foreground mb-6">Handled by sellers and carriers. Estimates are not guaranteed dates. Multi-seller orders arrive separately. NOVA is not responsible for external delays (weather, customs, carrier issues).</p>
               
               <h3 className="font-bold text-lg mb-3 flex items-center gap-2"><RefreshCcw className="w-5 h-5 text-amber-500" /> 11. Returns & Refunds</h3>
-              <p className="text-sm text-muted-foreground">Eligibility depends on the seller's policy. Customers must follow instructions provided. Damaged or incorrect products should be reported promptly with supporting photos.</p>
+              <p className="text-sm text-muted-foreground">Eligibility depends on the seller&apos;s policy. Customers must follow instructions provided. Damaged or incorrect products should be reported promptly with supporting photos.</p>
             </div>
           </div>
         </section>
@@ -168,7 +168,7 @@ export default function TermsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-white/10">
             <h3 className="font-bold text-lg mb-3 flex items-center gap-2"><Copyright className="w-5 h-5 text-slate-500" /> 12. Intellectual Property</h3>
-            <p className="text-sm text-muted-foreground mb-3">NOVA's branding, software, design, and text are protected. You may not reproduce or exploit them.</p>
+            <p className="text-sm text-muted-foreground mb-3">NOVA&apos;s branding, software, design, and text are protected. You may not reproduce or exploit them.</p>
             <p className="text-sm text-muted-foreground">Sellers must ensure their uploaded content does not infringe the rights of others.</p>
           </div>
           

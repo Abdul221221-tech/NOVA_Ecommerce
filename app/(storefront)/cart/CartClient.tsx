@@ -66,7 +66,7 @@ export default function CartPage() {
         </div>
         <h1 className="text-4xl font-bold font-heading mb-4">Your Cart is Empty</h1>
         <p className="text-muted-foreground mb-8 max-w-md text-lg">
-          Looks like you haven't added anything yet. Discover our latest collections and find your new favorites.
+          Looks like you haven&apos;t added anything yet. Discover our latest collections and find your new favorites.
         </p>
         <Link href="/products" className="bg-foreground text-background hover:bg-foreground/90 transition-colors px-8 py-3.5 rounded-full font-bold flex items-center justify-center">
           Continue Shopping <ArrowRight className="ml-2 w-4 h-4" />

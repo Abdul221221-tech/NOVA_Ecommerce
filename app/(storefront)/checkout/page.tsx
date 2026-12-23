@@ -35,7 +35,7 @@ export default async function CartPage() {
   // Fetch cart items with nested products/stores
   let cartItems: any[] = []
   if (cartId) {
-    let query = supabase
+    const query = supabase
       .from('cart_items')
       .select(`
         id, quantity,
@@ -93,7 +93,7 @@ export default async function CartPage() {
 
   // Group items by store for display
   const itemsByStore: Record<string, any> = {}
-  let validSubtotal = 0
+  const validSubtotal = 0
 
   cartItems.forEach(item => {
     const variant = item.product_variants

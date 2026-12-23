@@ -67,7 +67,7 @@ export default async function CustomerReturnsPage() {
           <div className="text-center py-20 bg-muted/20 rounded-2xl border border-dashed">
             <Package className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
             <h3 className="text-lg font-bold text-foreground">No Requests Found</h3>
-            <p className="text-muted-foreground">You haven't requested any returns or exchanges.</p>
+            <p className="text-muted-foreground">You haven&apos;t requested any returns or exchanges.</p>
           </div>
         ) : (
           allRequests.map((req: any) => {

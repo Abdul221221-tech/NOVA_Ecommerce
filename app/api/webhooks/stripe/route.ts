@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { stripe, PLATFORM_FEE_PERCENTAGE } from '@/lib/stripe'
+import { stripe } from '@/lib/stripe'
 import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -30,20 +30,27 @@ export async function POST(req: Request) {
     // Find orders with this payment intent ID
     const { data: orders, error } = await supabaseAdmin
       .from('orders')
-      .select('id, store_id, seller_payout, order_group_id')
+      .select('id, store_id, seller_payout, order_group_id, status, total')
       .eq('stripe_payment_intent_id', paymentIntentId)
       
     if (error || !orders || orders.length === 0) {
       console.error('Failed to find orders for payment intent', paymentIntentId)
-      return NextResponse.json({ received: true }) // Acknowledge to stop retries
+      return NextResponse.json({ error: 'Order lookup failed' }, { status: 503 })
     }
 
-    // Update all matching orders to 'paid'
+    const expectedAmount = Math.round(orders.reduce((sum, order) => sum + Number(order.total), 0) * 100)
+    if (paymentIntent.currency !== 'inr' || paymentIntent.amount_received !== expectedAmount) {
+      console.error('Payment amount or currency mismatch', paymentIntentId)
+      return NextResponse.json({ error: 'Payment mismatch' }, { status: 409 })
+    }
+    // Update only pending orders, never downgrade fulfilled or cancelled orders.
     for (const order of orders) {
-      await supabaseAdmin
-        .from('orders')
-        .update({ status: 'paid' })
-        .eq('id', order.id)
+      if (order.status !== 'pending') continue
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from('orders').update({ status: 'paid' })
+        .eq('id', order.id).eq('status', 'pending').select('id')
+      if (updateError) return NextResponse.json({ error: 'Payment update failed' }, { status: 503 })
+      if (!updated?.length) continue
         
       // Add history entry
       await supabaseAdmin
@@ -55,34 +62,18 @@ export async function POST(req: Request) {
           created_by: null // System
         })
         
-      // Attempt Stripe Transfer to seller (Optional / Phase 5)
-      try {
-        const { data: store } = await supabaseAdmin
-          .from('stores')
-          .select('stripe_connect_account_id')
-          .eq('id', order.store_id)
-          .single()
-          
-        if (store && store.stripe_connect_account_id) {
-          await stripe.transfers.create({
-            amount: Math.round(order.seller_payout * 100),
-            currency: 'inr',
-            destination: store.stripe_connect_account_id,
-            transfer_group: order.order_group_id,
-          })
-        }
-      } catch (transferError) {
-        console.error('Stripe Transfer failed for store', order.store_id, transferError)
-      }
+      // Seller payout is recorded on the order. Transfer only after reconciliation
+      // and fulfillment, rather than automatically paying out on a webhook retry.
+
     }
     
     // Notify Customer
-    if (orders.length > 0) {
+    if (orders.some(order => order.status === 'pending')) {
       try {
         const orderGroupId = orders[0].order_group_id;
         const { data: firstOrder } = await supabaseAdmin.from('orders').select('customer_id').eq('id', orders[0].id).single();
         if (firstOrder?.customer_id) {
-          const { createNotification } = await import('@/app/actions/notifications');
+          const { createNotification } = await import('@/lib/notifications');
           await createNotification(firstOrder.customer_id, {
             title: 'Payment Successful',
             message: `Payment for Order #${orderGroupId.split('-')[0]} has been successfully received.`,

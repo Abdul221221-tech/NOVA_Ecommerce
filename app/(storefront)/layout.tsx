@@ -30,7 +30,7 @@ export default async function StorefrontLayout({
   if (user) {
     const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single()
     profile = data
-    role = profile?.role || user.user_metadata?.role || 'customer'
+    role = profile?.role || 'customer'
     notificationsData = await fetchNotifications()
   }
 

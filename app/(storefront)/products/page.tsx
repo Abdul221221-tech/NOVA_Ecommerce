@@ -173,7 +173,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   }
   // ------------------------------
 
-  let activeChips: { type: string, label: string }[] = []
+  const activeChips: { type: string, label: string }[] = []
   
   if (catArray.length > 0) {
     const { data: catData } = await supabase.from('categories').select('name').in('slug', catArray)

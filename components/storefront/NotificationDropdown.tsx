@@ -25,66 +25,31 @@ export function NotificationDropdown({ initialNotifications = [], initialUnreadC
   }, [initialNotifications, initialUnreadCount])
 
   useEffect(() => {
-    let channel: any
-
+    let disposed = false
+    let cleanup: (() => void) | undefined
     const setupRealtime = async () => {
       const { createClient } = await import('@/lib/supabase/client')
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      
-      const channelName = `user-notifications-${user.id}-${Math.random().toString(36).substring(2, 9)}`
-      
-      channel = supabase
-        .channel(channelName)
-        .on(
-          'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'reviews', filter: `customer_id=eq.${user.id}` },
-          (payload) => {
-            if (payload.new.rating === 1 && payload.new.product_id === 'bccb05e4-d616-479c-89ba-7f43679eb209') {
-              let notifPayload = {} as any
-              try { notifPayload = JSON.parse(payload.new.body || '{}') } catch (e) {}
-              
-              const newNotif = {
-                id: payload.new.id,
-                user_id: payload.new.customer_id,
-                created_at: payload.new.created_at,
-                ...notifPayload
-              } as NotificationData
-
-              setNotifications(prev => [newNotif, ...prev])
-              if (!newNotif.is_read) {
-                setUnreadCount(prev => prev + 1)
-                toast('New Notification', { description: newNotif.title })
-              }
-            }
+      if (!user || disposed) return
+      const refresh = async () => {
+        try {
+          const { fetchNotifications } = await import('@/app/actions/notifications')
+          const result = await fetchNotifications()
+          if (!disposed) {
+            setNotifications(result.notifications)
+            setUnreadCount(result.unreadCount)
           }
-        )
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'reviews', filter: `customer_id=eq.${user.id}` },
-          (payload) => {
-            if (payload.new.rating === 1 && payload.new.product_id === 'bccb05e4-d616-479c-89ba-7f43679eb209') {
-              let notifPayload = {} as any
-              try { notifPayload = JSON.parse(payload.new.body || '{}') } catch (e) {}
-              
-              setNotifications(prev => prev.map(n => n.id === payload.new.id ? {
-                ...n,
-                ...notifPayload
-              } : n))
-            }
-          }
-        )
-        .subscribe()
-    }
-    
-    setupRealtime()
-
-    return () => {
-      if (channel) {
-        channel.unsubscribe()
+        } catch { /* Keep existing notifications on transient failures. */ }
       }
+      const channel = supabase.channel(`notifications-${user.id}-${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => { void refresh() })
+        .subscribe()
+      const timer = setInterval(refresh, 30000)
+      cleanup = () => { clearInterval(timer); void supabase.removeChannel(channel) }
     }
+    void setupRealtime()
+    return () => { disposed = true; cleanup?.() }
   }, [])
 
   const handleMarkAsRead = (id: string) => {
@@ -92,7 +57,7 @@ export function NotificationDropdown({ initialNotifications = [], initialUnreadC
     setUnreadCount(prev => Math.max(0, prev - 1))
     
     startTransition(async () => {
-      await markAsRead(id)
+      try { await markAsRead(id) } catch { toast.error('Unable to update notification') }
     })
   }
 
@@ -101,8 +66,7 @@ export function NotificationDropdown({ initialNotifications = [], initialUnreadC
     setUnreadCount(0)
     
     startTransition(async () => {
-      await markAllAsRead()
-      toast.success('All notifications marked as read')
+      try { await markAllAsRead(); toast.success('All notifications marked as read') } catch { toast.error('Unable to update notifications') }
     })
   }
 
@@ -111,8 +75,7 @@ export function NotificationDropdown({ initialNotifications = [], initialUnreadC
     setUnreadCount(0)
     
     startTransition(async () => {
-      await clearNotifications()
-      toast.success('Notifications cleared')
+      try { await clearNotifications(); toast.success('Notifications cleared') } catch { toast.error('Unable to clear notifications') }
     })
   }
 

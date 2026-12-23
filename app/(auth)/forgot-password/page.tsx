@@ -9,10 +9,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Label } from '@/components/ui/label'
 import { Loader2, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 
 export default function ForgotPasswordPage() {
+  const loginPath = usePathname().startsWith('/seller/') ? '/seller/login' : '/login'
   const [isPending, startTransition] = useTransition()
   const [isSubmitted, setIsSubmitted] = useState(false)
 
@@ -104,7 +106,7 @@ export default function ForgotPasswordPage() {
             </CardContent>
             
             <CardFooter className="px-8 py-6 bg-slate-50/50 dark:bg-slate-950/50 border-t border-slate-100 dark:border-slate-800 flex justify-center">
-              <Link href="/login" className="flex items-center text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+              <Link href={loginPath} className="flex items-center text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
                 <ArrowLeft className="w-4 h-4 mr-2" /> Back to Login
               </Link>
             </CardFooter>

@@ -21,7 +21,7 @@ export default async function SellerNotificationsPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-3xl font-bold tracking-tight">Notifications</h2>
-        <p className="text-muted-foreground mt-2">Stay updated on your store's activity.</p>
+        <p className="text-muted-foreground mt-2">Stay updated on your store&apos;s activity.</p>
       </div>
 
       <Card>

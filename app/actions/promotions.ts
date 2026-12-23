@@ -8,7 +8,7 @@ export async function createPromotion(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Unauthorized')
 
-  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
   if (!store) throw new Error('Store not found')
 
   const code = formData.get('code') as string
@@ -17,6 +17,11 @@ export async function createPromotion(formData: FormData) {
   const startsAt = formData.get('starts_at') as string
   const expiresAt = formData.get('expires_at') as string || null
 
+  if (!code || !/^[A-Z0-9_-]{2,50}$/i.test(code.trim()) || !['percentage', 'fixed'].includes(discountType)
+    || !Number.isFinite(value) || value <= 0 || (discountType === 'percentage' && value > 100)
+    || (startsAt && !Number.isFinite(Date.parse(startsAt))) || (expiresAt && (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= (startsAt ? Date.parse(startsAt) : Date.now())))) {
+    throw new Error('Invalid promotion details')
+  }
   const { error } = await supabase.from('promotions').insert({
     store_id: store.id,
     code: code.toUpperCase().trim(),
@@ -42,7 +47,7 @@ export async function togglePromotionStatus(promotionId: string, isActive: boole
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Unauthorized')
 
-  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
   if (!store) throw new Error('Store not found')
 
   const { error } = await supabase
@@ -63,7 +68,7 @@ export async function deletePromotion(promotionId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Unauthorized')
 
-  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+  const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
   if (!store) throw new Error('Store not found')
 
   const { error } = await supabase

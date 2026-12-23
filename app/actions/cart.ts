@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 export async function addToCart(variantId: string, quantity: number) {
+  if (!z.string().uuid().safeParse(variantId).success || !Number.isSafeInteger(quantity) || quantity < 1) throw new Error("Invalid cart item")
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const cookieStore = await cookies()
@@ -82,47 +83,50 @@ export async function addToCart(variantId: string, quantity: number) {
   }
 }
 
-export async function updateCartItemQuantity(itemId: string, quantity: number) {
+async function ownCartItem(itemId: string) {
+  if (!z.string().uuid().safeParse(itemId).success) throw new Error('Invalid cart item')
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const clientToUse = user ? supabase : createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-  
-  if (quantity < 1) {
-    return removeCartItem(itemId)
-  }
+  const cookieStore = await cookies()
+  const sessionId = cookieStore.get('nova_guest_session')?.value
+  const client = user ? supabase : createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  let query = client.from('carts').select('id')
+  if (user) query = query.eq('customer_id', user.id)
+  else if (sessionId && z.string().uuid().safeParse(sessionId).success) query = query.eq('session_id', sessionId).is('customer_id', null)
+  else throw new Error('Cart not found')
+  const { data: cart } = await query.single()
+  if (!cart) throw new Error('Cart not found')
+  return { client, cartId: cart.id }
+}
 
-  const { data: item } = await clientToUse.from('cart_items').select('product_variant_id, product_variants(stock_quantity)').eq('id', itemId).single()
-  if (item && item.product_variants && quantity > (item.product_variants as any).stock_quantity) {
-    throw new Error("Not enough stock available")
-  }
-
-  const { error } = await clientToUse
-    .from('cart_items')
-    .update({ quantity })
-    .eq('id', itemId)
-    
-  if (error) throw new Error(error.message)
+export async function updateCartItemQuantity(itemId: string, quantity: number) {
+  if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error('Invalid quantity')
+  if (quantity === 0) return removeCartItem(itemId)
+  const { client, cartId } = await ownCartItem(itemId)
+  const { data: item } = await client.from('cart_items')
+    .select('product_variants(stock_quantity)').eq('id', itemId).eq('cart_id', cartId).single()
+  const variant = Array.isArray(item?.product_variants) ? item.product_variants[0] : item?.product_variants
+  if (!variant || quantity > variant.stock_quantity) throw new Error('Not enough stock available')
+  const { error } = await client.from('cart_items').update({ quantity }).eq('id', itemId).eq('cart_id', cartId)
+  if (error) throw new Error('Unable to update cart')
 }
 
 export async function removeCartItem(itemId: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  const clientToUse = user ? supabase : createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-
-  const { error } = await clientToUse
-    .from('cart_items')
-    .delete()
-    .eq('id', itemId)
-
-  if (error) throw new Error(error.message)
+  const { client, cartId } = await ownCartItem(itemId)
+  const { error } = await client.from('cart_items').delete().eq('id', itemId).eq('cart_id', cartId)
+  if (error) throw new Error('Unable to remove cart item')
 }
 
 export async function mergeGuestCart(userId: string) {
   const cookieStore = await cookies()
   const sessionId = cookieStore.get('nova_guest_session')?.value
-  if (!sessionId) return
+  if (!sessionId || !z.string().uuid().safeParse(sessionId).success) return
 
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || user.id !== userId) throw new Error('Unauthorized')
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  if (profile?.role !== 'customer') return
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
   
   // Get guest cart
@@ -131,7 +135,7 @@ export async function mergeGuestCart(userId: string) {
 
   // Get user cart
   const { data: userCart } = await supabase.from('carts').select('id').eq('customer_id', userId).single()
-  let targetCartId = userCart?.id
+  const targetCartId = userCart?.id
 
   if (!targetCartId) {
     // If user has no cart, just assign the guest cart to the user

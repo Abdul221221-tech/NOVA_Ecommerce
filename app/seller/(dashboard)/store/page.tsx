@@ -15,7 +15,7 @@ export default function StoreProfilePage() {
       <Card>
         <CardHeader>
           <CardTitle>Public Profile</CardTitle>
-          <CardDescription>These details are displayed on your store's public page.</CardDescription>
+          <CardDescription>These details are displayed on your store&apos;s public page.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">

@@ -11,22 +11,20 @@ import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 
-import { createBrowserClient } from '@supabase/ssr'
+import { createClient } from '@/lib/supabase/client'
 
 export default function UpdatePasswordPage() {
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const loginPath = usePathname().startsWith('/seller/') ? '/seller/login' : '/login'
   
   useEffect(() => {
     // This initializes the browser client, which automatically detects
     // the #access_token fragment in the URL (from the email link),
     // establishes the session, and sets the cookies so the Server Action will work.
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
+    const supabase = createClient()
     
     // Listen for auth state changes specifically for the password recovery event
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -47,7 +45,7 @@ export default function UpdatePasswordPage() {
         toast.error(result.error)
       } else {
         toast.success('Password reset successfully! You can now log in.')
-        router.push('/login')
+        router.push(loginPath)
       }
     })
   }

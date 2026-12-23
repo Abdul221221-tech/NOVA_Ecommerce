@@ -60,7 +60,7 @@ export default function ShippingPage() {
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">2. Delivery Estimates</h2>
           </div>
           <p className="text-muted-foreground mb-6">
-            Delivery time depends on the seller's location, your delivery address, product availability, and the shipping method selected.
+            Delivery time depends on the seller&apos;s location, your delivery address, product availability, and the shipping method selected.
           </p>
           
           <div className="overflow-x-auto mb-6">
@@ -266,7 +266,7 @@ export default function ShippingPage() {
               Depending on the destination, additional charges such as customs duties, import taxes, or other local fees may apply.
             </p>
             <p className="text-muted-foreground">
-              International delivery times can also vary depending on the destination country's customs process.
+              International delivery times can also vary depending on the destination country&apos;s customs process.
             </p>
           </section>
 
@@ -332,7 +332,7 @@ export default function ShippingPage() {
         {/* Footer Help */}
         <div className="text-center py-8">
           <h2 className="text-2xl font-bold mb-4">Need Help With Your Shipment?</h2>
-          <p className="text-muted-foreground mb-8">If you have questions about your delivery, tracking, or shipping issue, we're here to help.</p>
+          <p className="text-muted-foreground mb-8">If you have questions about your delivery, tracking, or shipping issue, we&apos;re here to help.</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/account/orders" className="w-full sm:w-auto px-8 py-3.5 bg-accent-primary text-white font-medium rounded-xl hover:bg-accent-primary/90 transition-colors shadow-lg shadow-accent-primary/20">
               Go to My Orders

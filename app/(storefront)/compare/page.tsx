@@ -13,7 +13,7 @@ export default function ComparePage() {
     return (
       <div className="container mx-auto px-4 py-24 text-center max-w-lg min-h-[60vh]">
         <h1 className="text-3xl font-heading font-bold mb-4">Product Comparison</h1>
-        <p className="text-muted-foreground mb-8">You haven't added any products to compare.</p>
+        <p className="text-muted-foreground mb-8">You haven&apos;t added any products to compare.</p>
         <Link href="/" className="text-accent-primary hover:underline">
           Go back to shopping
         </Link>

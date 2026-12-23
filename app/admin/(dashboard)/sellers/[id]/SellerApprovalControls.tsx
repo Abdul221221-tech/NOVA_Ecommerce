@@ -55,7 +55,7 @@ export function SellerApprovalControls({ store }: { store: any }) {
     <Card className="bg-slate-900/50 border-white/5 backdrop-blur-xl">
       <CardHeader>
         <CardTitle className="text-white">Store Actions</CardTitle>
-        <CardDescription className="text-slate-400">Update the seller's operating status.</CardDescription>
+        <CardDescription className="text-slate-400">Update the seller&apos;s operating status.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {store.status === 'pending' && (

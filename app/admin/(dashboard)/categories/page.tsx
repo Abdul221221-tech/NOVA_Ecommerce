@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { createCategory, deleteCategory } from '@/app/actions/category'
+import { createCategory, deleteCategory, setCategoryGst } from '@/app/actions/category'
 
 export default async function CategoriesPage() {
   const supabase = await createClient()
@@ -27,7 +27,7 @@ export default async function CategoriesPage() {
           <CardDescription>This category will be available for all sellers to use.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={createCategory} className="flex gap-4 items-end">
+          <form action={createCategory} className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="space-y-2 flex-1">
               <Label htmlFor="name">Name</Label>
               <Input id="name" name="name" required placeholder="e.g. Electronics" />
@@ -43,11 +43,17 @@ export default async function CategoriesPage() {
 
       <div className="grid gap-4">
         {categories?.map((cat) => (
-          <Card key={cat.id} className="p-4 flex items-center justify-between">
+          <Card key={cat.id} className="p-4 flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
             <div>
               <h3 className="font-medium">{cat.name}</h3>
               <p className="text-sm text-muted-foreground">/{cat.slug}</p>
             </div>
+            <form action={setCategoryGst.bind(null, cat.id)} className="flex items-end gap-2">
+              <label className="text-sm">GST rate (%)
+                <Input name="gst_rate" type="number" min={0} max={100} step="0.01" defaultValue={cat.gst_rate ?? ''} required className="w-28" />
+              </label>
+              <Button type="submit" variant="outline">Save rate</Button>
+            </form>
             <form action={deleteCategory.bind(null, cat.id)}>
               <Button variant="destructive" size="sm">Delete</Button>
             </form>

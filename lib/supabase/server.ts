@@ -1,21 +1,14 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies, headers } from 'next/headers'
+import { sessionCookie, sessionScope } from './session-scope'
 
 export async function createClient() {
   const cookieStore = await cookies()
   const headerList = await headers()
   
-  const pathname = headerList.get('x-pathname') || ''
-  const referer = headerList.get('referer') || ''
-  
-  let cookieName = 'sb-nova-customer-auth-token'
-  if (pathname.startsWith('/admin') || referer.includes('/admin')) {
-    cookieName = 'sb-nova-admin-auth-token'
-  } else if (pathname.startsWith('/seller') || referer.includes('/seller')) {
-    cookieName = 'sb-nova-seller-auth-token'
-  } else if (pathname.startsWith('/admin') || referer.includes('/admin')) {
-    cookieName = 'sb-nova-admin-auth-token'
-  }
+  const pathname = headerList.get('x-pathname') || '/'
+  const cookieName = sessionCookie(pathname)
+  const scope = sessionScope(pathname)
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +23,7 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           try {
-            const rememberMe = cookieStore.get('nova-remember-me')?.value !== 'false'
+            const rememberMe = cookieStore.get(`nova-remember-me-${scope}`)?.value !== 'false'
             cookiesToSet.forEach(({ name, value, options }) => {
               // If remember me is false, we want the auth token to expire when the browser closes (session cookie)
               if (!rememberMe && name.includes('auth-token')) {

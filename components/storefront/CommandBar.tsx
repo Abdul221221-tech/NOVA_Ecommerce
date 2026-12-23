@@ -393,7 +393,7 @@ export function CommandBarInner() {
                       onClick={handleSearch}
                       className="w-full flex items-center justify-between px-4 py-2.5 rounded-[0.6rem] text-sm font-medium bg-accent-primary/10 text-accent-primary hover:bg-accent-primary hover:text-background transition-all group"
                     >
-                      <span>View all results for "{query}"</span>
+                      <span>View all results for &quot;{query}&quot;</span>
                       <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" />
                     </button>
                   </motion.div>
@@ -409,7 +409,7 @@ export function CommandBarInner() {
                   ) : didYouMean ? (
                     <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center justify-center py-6 px-4 text-center w-full">
                       <HelpCircle className="w-8 h-8 text-muted-foreground/30 mb-4" />
-                      <p className="text-sm font-medium text-foreground/80 mb-2">No exact matches found for "{query}".</p>
+                      <p className="text-sm font-medium text-foreground/80 mb-2">No exact matches found for &quot;{query}&quot;.</p>
                       <button 
                         onClick={() => { setQuery(didYouMean); inputRef.current?.focus(); }} 
                         className="text-accent-primary font-bold hover:underline text-lg transition-all group flex items-center justify-center gap-2"
@@ -421,7 +421,7 @@ export function CommandBarInner() {
                   ) : (
                     <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center justify-center py-8 text-center w-full">
                       <p className="text-[13px] font-medium text-muted-foreground">
-                        No results found for "{query}". Try another keyword.
+                        No results found for &quot;{query}&quot;. Try another keyword.
                       </p>
                     </motion.div>
                   )}

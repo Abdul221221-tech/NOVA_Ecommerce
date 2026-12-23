@@ -22,7 +22,7 @@ export default async function CategoryPage({
     return (
       <div className="container mx-auto px-4 py-32 max-w-2xl min-h-[60vh] flex flex-col items-center justify-center text-center">
         <h1 className="font-heading text-4xl font-bold mb-4">Category Not Found</h1>
-        <p className="text-muted-foreground mb-8 text-lg">We couldn't find the category you're looking for. It may have been removed or the link might be broken.</p>
+        <p className="text-muted-foreground mb-8 text-lg">We couldn&apos;t find the category you&apos;re looking for. It may have been removed or the link might be broken.</p>
         <Link href="/products">
           <Button size="lg" className="gap-2">
             <ArrowLeft className="w-4 h-4" />

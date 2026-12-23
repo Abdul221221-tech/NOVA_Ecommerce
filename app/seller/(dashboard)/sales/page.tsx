@@ -68,7 +68,7 @@ export default async function SalesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Sales Overview</h2>
-          <p className="text-muted-foreground mt-2">Detailed breakdown of your store's revenue.</p>
+          <p className="text-muted-foreground mt-2">Detailed breakdown of your store&apos;s revenue.</p>
         </div>
         <Button variant="outline">
           <Download className="w-4 h-4 mr-2" />

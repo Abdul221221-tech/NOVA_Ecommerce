@@ -111,3 +111,22 @@ export async function rejectProduct(productId: string, reason: string) {
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}`)
 }
+
+export async function updateSupportStatus(id: string, form: FormData) {
+  const { supabase, user } = await checkAdmin()
+  const status = form.get('status')
+  if (status !== 'unread' && status !== 'in_progress' && status !== 'resolved') throw new Error('Invalid support status')
+  const { data, error } = await supabase.from('contact_messages').update({ status }).eq('id', id).select('id')
+  if (error || !data?.length) throw new Error('Unable to update support message')
+  await logActivity(supabase, user.id, 'UPDATE_SUPPORT', 'contact_messages', id, String(status))
+  revalidatePath('/admin/support')
+}
+
+export async function disablePromotion(id: string) {
+  const { supabase, user } = await checkAdmin()
+  const { data, error } = await supabase.from('promotions').update({ is_active: false }).eq('id', id).select('id')
+  if (error || !data?.length) throw new Error('Unable to disable promotion')
+  await logActivity(supabase, user.id, 'DISABLE_PROMOTION', 'promotions', id, 'Disabled by administrator')
+  revalidatePath('/admin/marketing')
+  revalidatePath('/seller/promotions')
+}

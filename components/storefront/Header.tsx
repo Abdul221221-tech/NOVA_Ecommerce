@@ -402,7 +402,7 @@ export function Header({
                                 <Search className="w-5 h-5 text-foreground/" />
                               </div>
                               <p className="text-sm font-semibold text-foreground/">No categories found</p>
-                              <p className="text-xs text-foreground/40 mt-1 max-w-[250px]">We couldn't find anything matching your search. Try another keyword!</p>
+                              <p className="text-xs text-foreground/40 mt-1 max-w-[250px]">We couldn&apos;t find anything matching your search. Try another keyword!</p>
                             </div>
                           )
                         ) : (
@@ -434,7 +434,7 @@ export function Header({
                                 <Search className="w-5 h-5 text-foreground/" />
                               </div>
                               <p className="text-sm font-semibold text-foreground/">No brands found</p>
-                              <p className="text-xs text-foreground/40 mt-1 max-w-[250px]">We couldn't find anything matching your search. Try another keyword!</p>
+                              <p className="text-xs text-foreground/40 mt-1 max-w-[250px]">We couldn&apos;t find anything matching your search. Try another keyword!</p>
                             </div>
                           )
                         )}

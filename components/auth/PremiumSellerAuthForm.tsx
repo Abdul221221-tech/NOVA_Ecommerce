@@ -137,7 +137,7 @@ export function PremiumSellerAuthForm({ type, error }: PremiumSellerAuthFormProp
           </h1>
           
           <p className="text-slate-400 text-lg mb-12 max-w-md">
-            Join thousands of premium brands scaling their business on NOVA's intelligent e-commerce platform.
+            Join thousands of premium brands scaling their business on NOVA&apos;s intelligent e-commerce platform.
           </p>
 
           <div className="relative hidden md:block">

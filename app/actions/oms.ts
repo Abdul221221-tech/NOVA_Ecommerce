@@ -24,17 +24,21 @@ export async function updateOrderStatusWithHistory(orderId: string, status: stri
   const isAdmin = profile?.role === 'platform_admin'
   let isSeller = false
   if (!isCustomer && !isAdmin) {
-    const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+    const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
     if (store && store.id === order.store_id) isSeller = true
   }
 
-  if (!isCustomer && !isAdmin && !isSeller) throw new Error('Unauthorized to update this order')
+  if (!isAdmin && !isSeller) throw new Error('Unauthorized to update this order')
+  const permitted = ['confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'returned', 'exchanged']
+  if (!permitted.includes(status)) throw new Error('Invalid order status')
+  if (order.status === 'pending' && order.stripe_payment_intent_id !== 'COD') throw new Error('Awaiting payment confirmation')
+  if (['cancelled', 'returned', 'exchanged'].includes(order.status)) throw new Error('Order can no longer be updated')
 
   // Update status in orders table
   const { error: updateError } = await adminClient
     .from('orders')
     .update({ status })
-    .eq('id', orderId)
+    .eq('id', orderId).eq('status', order.status)
 
   if (updateError) throw new Error(updateError.message)
 
@@ -48,7 +52,7 @@ export async function updateOrderStatusWithHistory(orderId: string, status: stri
 
   // Notify the other party
   try {
-    const { createNotification } = await import('@/app/actions/notifications');
+    const { createNotification } = await import('@/lib/notifications');
     const recipientId = isSeller || isAdmin ? order.customer_id : null;
     
     // Only notify customer if seller/admin changed it, otherwise seller should be notified (omitted for brevity here as modifyOrderItems handles customer->seller)
@@ -92,6 +96,9 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
   if (orderError || !order) throw new Error('Order not found')
   if (order.customer_id !== user.id) throw new Error('Unauthorized: Order does not belong to you')
 
+  if (!['cancel', 'return', 'exchange'].includes(request.action) || !Array.isArray(request.items) || !request.items.length
+    || request.items.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1)
+    || new Set(request.items.map(item => item.id)).size !== request.items.length) throw new Error('Invalid modification request')
   // Validation based on action
   if (request.action === 'cancel') {
     const invalidStatuses = ['shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned']
@@ -112,7 +119,7 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
   const { data: previousCancellations } = await adminClient.from('cancellation_requests').select('note').eq('order_id', orderId)
   const { data: previousReturns } = await adminClient.from('return_requests').select('note').eq('order_id', orderId)
   
-  let inactiveQuantities: Record<string, number> = {}
+  const inactiveQuantities: Record<string, number> = {}
 
   const parseNotes = (records: any[]) => {
     if (!records) return
@@ -237,7 +244,7 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
   try {
     const { data: store } = await adminClient.from('stores').select('owner_id').eq('id', order.store_id).single()
     if (store?.owner_id) {
-       const { createNotification } = await import('@/app/actions/notifications')
+       const { createNotification } = await import('@/lib/notifications')
        const actionVerb = request.action === 'cancel' ? 'Cancellation' : request.action === 'return' ? 'Return' : 'Exchange';
        
        await createNotification(store.owner_id, {
@@ -250,14 +257,14 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
        })
        
        // Also notify admins
-       const { notifyAdmins } = await import('@/app/actions/notifications')
+       const { notifyAdmins } = await import('@/lib/notifications')
        await notifyAdmins({
          title: `New ${actionVerb} Request (Platform)`,
          message: `A customer requested a ${actionVerb.toLowerCase()} on Store #${order.store_id}`,
          type: 'system',
          related_id: order.id,
          icon: 'Undo2',
-         href: `/admin/orders/${order.id}`
+         href: '/admin/orders'
        })
 
        // Notify Customer
@@ -331,7 +338,7 @@ export async function updateRefundStatus(refundId: string, status: string) {
     if (refund) {
       const { data: order } = await supabase.from('orders').select('store_id').eq('id', refund.order_id).single()
       if (order) {
-        const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+        const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
         if (store && store.id === order.store_id) isSeller = true
       }
     }
@@ -345,7 +352,8 @@ export async function updateRefundStatus(refundId: string, status: string) {
     }
   }
 
-  const updatePayload: any = { status }
+  if (!['pending', 'approved', 'rejected', 'initiated', 'completed'].includes(status)) throw new Error('Invalid refund status')
+  const updatePayload: { status: string, completed_at?: string } = { status }
   if (status === 'completed') {
     updatePayload.completed_at = new Date().toISOString()
   }
@@ -354,8 +362,10 @@ export async function updateRefundStatus(refundId: string, status: string) {
 
   // Execute Stripe Refund if completing
   if (status === 'completed') {
-    const { data: refund } = await adminClient.from('refunds').select('amount, payment_method, order_id').eq('id', refundId).single()
-    if (refund && refund.payment_method !== 'COD') {
+    const { data: refund } = await adminClient.from('refunds').select('amount, payment_method, order_id, status').eq('id', refundId).single()
+    if (!refund) throw new Error('Refund not found')
+    if (refund.status === 'completed') return { success: true }
+    if (refund.payment_method !== 'COD') {
       const { data: order } = await adminClient.from('orders').select('stripe_payment_intent_id').eq('id', refund.order_id).single()
       
       if (order?.stripe_payment_intent_id && order.stripe_payment_intent_id !== 'COD') {
@@ -366,7 +376,7 @@ export async function updateRefundStatus(refundId: string, status: string) {
             payment_intent: order.stripe_payment_intent_id,
             amount: Math.round(refund.amount * 100),
             reason: 'requested_by_customer'
-          })
+          }, { idempotencyKey: `nova-refund-${refundId}` })
         } catch (stripeErr: any) {
           console.error('Stripe refund failed:', stripeErr)
           throw new Error('Payment Gateway Error: ' + stripeErr.message)
@@ -383,7 +393,7 @@ export async function updateRefundStatus(refundId: string, status: string) {
     const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
     const { data: refund } = await adminClient.from('refunds').select('order_id, user_id, amount').eq('id', refundId).single()
     if (refund && refund.user_id) {
-       const { createNotification } = await import('@/app/actions/notifications')
+       const { createNotification } = await import('@/lib/notifications')
        await createNotification(refund.user_id, {
          title: `Refund ${status.charAt(0).toUpperCase() + status.slice(1)}`,
          message: `Your refund of ₹${refund.amount.toFixed(2)} is now ${status}.`,
@@ -414,16 +424,18 @@ export async function updateReturnExchangeStatus(type: 'return' | 'exchange', id
   const { data: order } = await supabase.from('orders').select('store_id').eq('id', orderId).single()
   let isSeller = false
   if (!isAdmin && order) {
-    const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).single()
+    const { data: store } = await supabase.from('stores').select('id').eq('owner_id', user.id).eq('status', 'approved').single()
     if (store && store.id === order.store_id) isSeller = true
   }
 
   if (!isAdmin && !isSeller) throw new Error('Unauthorized')
 
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  if (!['return', 'exchange'].includes(type) || !['approved', 'rejected', 'completed'].includes(status)) throw new Error('Invalid request status')
   const table = type === 'return' ? 'return_requests' : 'exchange_requests'
   
-  const { error } = await adminClient.from(table).update({ status }).eq('id', id)
+  const { data: updated, error } = await adminClient.from(table).update({ status }).eq('id', id).eq('order_id', orderId).select('id')
+  if (!updated?.length && !error) throw new Error('Request not found for this order')
   if (error) throw new Error(error.message)
 
   

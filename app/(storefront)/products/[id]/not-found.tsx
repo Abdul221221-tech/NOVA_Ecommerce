@@ -9,7 +9,7 @@ export default function ProductNotFound() {
       </div>
       <h1 className="text-4xl font-bold font-heading mb-4">Product Not Found</h1>
       <p className="text-muted-foreground mb-8 max-w-md text-lg">
-        We couldn't find the product you're looking for. It may have been removed, or the link might be incorrect.
+        We couldn&apos;t find the product you&apos;re looking for. It may have been removed, or the link might be incorrect.
       </p>
       <Link href="/products" className="bg-foreground text-background hover:bg-foreground/90 transition-colors px-8 py-3.5 rounded-full font-bold flex items-center justify-center">
         Explore Products <ArrowRight className="ml-2 w-4 h-4" />

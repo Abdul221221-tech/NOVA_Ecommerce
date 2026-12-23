@@ -22,7 +22,7 @@ export default async function AdminSellersPage({ searchParams }: { searchParams:
         <p className="text-slate-400 mt-2">Manage marketplace sellers and review applications.</p>
       </div>
 
-      <AdminSellersClient initialStores={(stores as any) || []} defaultStatus={defaultStatus} />
+      <AdminSellersClient initialStores={(stores?.map(store => ({ ...store, status: store.status === "pending" && store.rejection_reason ? "rejected" : store.status })) as any) || []} defaultStatus={defaultStatus} />
     </div>
   )
 }

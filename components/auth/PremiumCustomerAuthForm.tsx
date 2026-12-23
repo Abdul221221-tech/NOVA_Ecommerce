@@ -165,7 +165,7 @@ export function PremiumCustomerAuthForm({ type, error }: PremiumCustomerAuthForm
             {isLogin ? (
               <>Step back into <br className="hidden lg:block"/><span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-violet-400 dark:to-indigo-400">your world.</span></>
             ) : (
-              <>Uncover things <br className="hidden lg:block"/><span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-violet-400 dark:to-indigo-400">you'll love.</span></>
+              <>Uncover things <br className="hidden lg:block"/><span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-violet-400 dark:to-indigo-400">you&apos;ll love.</span></>
             )}
           </h1>
 
