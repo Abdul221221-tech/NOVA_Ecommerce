@@ -14,7 +14,7 @@ export async function updateSession(request: NextRequest) {
   
   const path = request.nextUrl.pathname;
   let cookieName = 'sb-nova-customer-auth-token'
-  if (path.startsWith('/admin') || path.startsWith('/admin')) {
+  if (path.startsWith('/admin')) {
     cookieName = 'sb-nova-admin-auth-token'
   } else if (path.startsWith('/seller')) {
     cookieName = 'sb-nova-seller-auth-token'
@@ -56,7 +56,7 @@ export async function updateSession(request: NextRequest) {
   if (user) {
     // Get role from profile to be completely secure, or fallback to metadata
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-    const role = profile?.role || user.user_metadata?.role || 'customer'
+    const role = profile?.role || 'customer'
     
     if (path.startsWith('/seller')) {
       if (role !== 'seller' && role !== 'platform_admin' && !path.startsWith('/seller/login') && !path.startsWith('/seller/signup')) {
@@ -87,7 +87,7 @@ export async function updateSession(request: NextRequest) {
       }
     }
     
-    if (path.startsWith('/admin')) {
+    if (path.startsWith('/admin') && path !== '/admin/login') {
       if (role !== 'platform_admin') {
         return NextResponse.redirect(new URL('/', request.url))
       }
