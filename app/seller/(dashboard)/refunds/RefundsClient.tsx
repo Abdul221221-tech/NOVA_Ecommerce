@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { updateRefundStatus } from '@/app/actions/oms'
 import toast from 'react-hot-toast'
 
-export default function RefundsClient({ refunds }: { refunds: any[] }) {
+export default function RefundsClient({ refunds, isAdmin = false }: { refunds: any[], isAdmin?: boolean }) {
   const [isUpdating, setIsUpdating] = useState<string | null>(null)
 
   const handleStatusChange = async (refundId: string, newStatus: string) => {
@@ -55,7 +55,7 @@ export default function RefundsClient({ refunds }: { refunds: any[] }) {
                   <Select 
                     defaultValue={item.status} 
                     onValueChange={(val) => handleStatusChange(item.id, val)}
-                    disabled={isUpdating === item.id}
+                    disabled={isUpdating === item.id || item.status === 'completed'}
                   >
                     <SelectTrigger className="w-[130px]">
                       <SelectValue />
@@ -64,7 +64,7 @@ export default function RefundsClient({ refunds }: { refunds: any[] }) {
                       <SelectItem value="pending">Pending</SelectItem>
                       <SelectItem value="approved">Approve</SelectItem>
                       <SelectItem value="rejected">Reject</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="completed" disabled={!isAdmin}>Completed</SelectItem>
                     </SelectContent>
                   </Select>
                 </TableCell>

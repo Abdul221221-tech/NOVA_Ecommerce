@@ -1,27 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { updateOrderStatusWithHistory } from '@/app/actions/oms'
-import toast from 'react-hot-toast'
 
 export default function CancellationsClient({ cancellations }: { cancellations: any[] }) {
-  const [isUpdating, setIsUpdating] = useState<string | null>(null)
-
-  const handleStatusChange = async (orderId: string | undefined | null, newStatus: string) => {
-    if (!orderId) return;
-    setIsUpdating(orderId)
-    try {
-      const res = await updateOrderStatusWithHistory(orderId, newStatus, 'Cancellation ' + newStatus)
-      if (res.success) toast.success('Order status updated')
-    } catch (e: any) {
-      toast.error(e.message || "Failed to update status")
-    } finally {
-      setIsUpdating(null)
-    }
-  }
-
   return (
     <div className="rounded-md border bg-card overflow-x-auto">
       <Table>
@@ -32,7 +13,7 @@ export default function CancellationsClient({ cancellations }: { cancellations: 
             <TableHead>Customer</TableHead>
             <TableHead>Reason</TableHead>
             <TableHead>Note</TableHead>
-            <TableHead>Action</TableHead>
+            <TableHead>Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -53,19 +34,7 @@ export default function CancellationsClient({ cancellations }: { cancellations: 
                 <TableCell className="font-medium text-xs">{item.reason}</TableCell>
                 <TableCell className="max-w-[150px] truncate text-xs" title={item.note}>{item.note || '-'}</TableCell>
                 <TableCell>
-                  <Select 
-                    defaultValue="pending" 
-                    onValueChange={(val) => handleStatusChange(String(item.orders?.id), val || '')}
-                    disabled={isUpdating === String(item.orders?.id)}
-                  >
-                    <SelectTrigger className="w-[130px]">
-                      <SelectValue placeholder="Action..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cancelled">Approve Cancel</SelectItem>
-                      <SelectItem value="processing">Reject (Process)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <span className="capitalize">{item.status}</span>
                 </TableCell>
               </TableRow>
             ))

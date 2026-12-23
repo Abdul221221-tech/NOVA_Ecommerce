@@ -3,6 +3,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
+import { PRICING_CONFIG } from '@/lib/pricing'
+import { calculateEligibility } from '@/lib/eligibility'
 
 // Status updates with History logging
 export async function updateOrderStatusWithHistory(orderId: string, status: string, note?: string) {
@@ -112,8 +114,20 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
   }
 
   // 2. Fetch all order items
-  const { data: allItems } = await adminClient.from('order_items').select('*').eq('order_id', orderId)
+  const { data: allItems } = await adminClient.from('order_items').select('*, product_variants(products(return_window_days,is_returnable))').eq('order_id', orderId)
   if (!allItems) throw new Error('No items found in this order')
+
+  if (request.action !== 'cancel') {
+    const { data: history } = await adminClient.from('order_status_history').select('status,created_at').eq('order_id',orderId).order('created_at')
+    for (const requested of request.items) {
+      const item = allItems.find(i => i.id === requested.id)
+      if (!item) throw new Error('Invalid order item')
+      const variant = Array.isArray(item.product_variants) ? item.product_variants[0] : item.product_variants
+      const product = Array.isArray(variant?.products) ? variant.products[0] : variant?.products
+      const eligible = calculateEligibility({ ...order, order_status_history: history }, { id: item.id, product_variants: { products: product } }, [], [])
+      if (!eligible.canReturn) throw new Error(eligible.reason)
+    }
+  }
 
   // 3. Find previously cancelled/returned quantities
   const { data: previousCancellations } = await adminClient.from('cancellation_requests').select('note').eq('order_id', orderId)
@@ -151,6 +165,16 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
     }
   })
 
+  if (request.action === 'exchange') {
+    for (const requested of request.items) {
+      if (!requested.variantId) throw new Error('Select a replacement variant')
+      const original = allItems.find(i => i.id === requested.id)
+      const { data: source } = await adminClient.from('product_variants').select('product_id').eq('id', original!.product_variant_id).single()
+      const { data: replacement } = await adminClient.from('product_variants').select('product_id,stock_quantity').eq('id', requested.variantId).single()
+      if (!source || !replacement || source.product_id !== replacement.product_id || replacement.stock_quantity < requested.quantity) throw new Error('Replacement variant is unavailable')
+    }
+  }
+
   // 5. Calculate new active totals
   let newSubtotal = 0
   allItems.forEach(item => {
@@ -171,12 +195,16 @@ export async function modifyOrderItems(orderId: string, request: OrderModificati
   
   let newShipping = 0
   if (newSubtotal > 0) {
-    newShipping = newSubtotal >= 500 ? 0 : 50
+    newShipping = newSubtotal >= PRICING_CONFIG.FREE_SHIPPING_THRESHOLD ? 0 : PRICING_CONFIG.STANDARD_SHIPPING_FEE
   }
 
-  const newPlatformFee = newSubtotal * 0.05 // 5% fee
-  const newSellerPayout = newSubtotal - newPlatformFee
-  const newTotal = newSubtotal + newShipping
+  const newPlatformFee = Math.round(newSubtotal * PRICING_CONFIG.PLATFORM_FEE_PERCENTAGE * 100) / 100
+  // Preserve the existing invoice's net tax/discount as a proportion of subtotal.
+  // Historical records do not include a per-line tax snapshot.
+  const remainingRatio = order.subtotal > 0 ? Math.min(1, newSubtotal / order.subtotal) : 0
+  const originalNetTax = Number(order.total) - Number(order.subtotal) - Number(order.shipping)
+  const newTotal = Math.round((newSubtotal + newShipping + originalNetTax * remainingRatio) * 100) / 100
+  const newSellerPayout = newTotal - newPlatformFee
 
   // Original total for this computation step is based on current state in DB
   const refundAmount = (request.action === 'cancel' || request.action === 'return') ? Math.max(0, order.total - newTotal) : 0
@@ -360,6 +388,12 @@ export async function updateRefundStatus(refundId: string, status: string) {
 
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
+  const { data: currentRefund } = await adminClient.from('refunds').select('status').eq('id', refundId).single()
+  if (!currentRefund) throw new Error('Refund not found')
+  if (currentRefund.status === 'completed') {
+    if (status === 'completed') return { success: true }
+    throw new Error('Completed refunds cannot be reopened')
+  }
   // Execute Stripe Refund if completing
   if (status === 'completed') {
     const { data: refund } = await adminClient.from('refunds').select('amount, payment_method, order_id, status').eq('id', refundId).single()
@@ -408,6 +442,7 @@ export async function updateRefundStatus(refundId: string, status: string) {
   }
 
   revalidatePath('/admin/orders')
+  revalidatePath('/admin/refunds')
   revalidatePath('/seller/refunds')
   return { success: true }
 }

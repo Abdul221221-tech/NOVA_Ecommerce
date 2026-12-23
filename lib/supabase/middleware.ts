@@ -104,6 +104,10 @@ export async function updateSession(request: NextRequest) {
       }
     }
   } else {
+    // Redirect before the storefront layout queries catalog data.
+    if (scope === 'customer' && ['/account', '/checkout', '/orders', '/wishlist'].some(prefix => path === prefix || path.startsWith(prefix + '/'))) {
+      return redirectWithCookies('/login?redirect=' + encodeURIComponent(path + request.nextUrl.search))
+    }
     if (scope === 'seller' && !publicSellerAuth) {
       return redirectWithCookies('/seller/login')
     }

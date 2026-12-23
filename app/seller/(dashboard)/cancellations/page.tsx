@@ -20,7 +20,7 @@ export default async function SellerCancellationsPage() {
     <div className="p-8 max-w-6xl mx-auto space-y-8">
       <div>
         <h1 className="font-heading text-3xl font-bold">Cancellations</h1>
-        <p className="text-muted-foreground">Manage incoming cancellation requests for your orders.</p>
+        <p className="text-muted-foreground">Review item-level cancellations and their recorded status.</p>
       </div>
 
       <CancellationsClient cancellations={cancellations || []} />

@@ -1,8 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
+import RefundsClient from '@/app/seller/(dashboard)/refunds/RefundsClient'
+import { redirect } from 'next/navigation'
 import RefundsExchangesClient from './RefundsExchangesClient'
 
 export default async function AdminRefundsExchangesPage() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/admin/login')
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id',user.id).single()
+  if (profile?.role !== 'platform_admin') redirect('/admin/login')
+  const { data: refunds, error: refundError } = await supabase.from('refunds').select('*, orders(id, order_group_id), profiles(name)').order('requested_at', {ascending:false}).limit(100)
   
   const { data: returns } = await supabase
     .from('return_requests')
@@ -33,6 +40,9 @@ export default async function AdminRefundsExchangesPage() {
         <p className="text-muted-foreground">Manage customer return and exchange requests across all sellers.</p>
       </div>
 
+      <h2 className="text-xl font-semibold">Financial refund requests</h2>
+      {refundError ? <p role="alert">Unable to load refunds.</p> : <RefundsClient refunds={refunds ?? []} isAdmin />}
+      <h2 className="text-xl font-semibold">Returns and exchanges</h2>
       <RefundsExchangesClient returns={(returns as any) || []} exchanges={(exchanges as any) || []} />
     </div>
   )

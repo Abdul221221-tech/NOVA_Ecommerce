@@ -23,6 +23,15 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ i
     redirect('/account/orders')
   }
 
+  if (orders.some(order => order.stripe_payment_intent_id !== 'COD' && order.status === 'pending')) {
+    return <section className="mx-auto max-w-lg p-8 space-y-4 text-center">
+      <h1 className="text-2xl font-bold">Payment confirmation pending</h1>
+      <p>We have not received confirmation from the payment provider yet. Do not pay again for this order until its status has been checked.</p>
+      <a className="underline" href="/account/orders">View your orders</a>
+    </section>
+  }
+  if (orders.some(order => order.status === 'cancelled')) redirect('/account/orders')
+
   // Aggregate totals (in case of multiple stores)
   let finalTotal = 0
   let paymentMethod = ''

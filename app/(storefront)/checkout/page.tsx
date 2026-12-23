@@ -50,7 +50,8 @@ export default async function CartPage() {
       `)
       .eq('cart_id', cartId)
       
-    let { data, error } = await query
+    const { data: initialData, error } = await query
+    let data = initialData
 
     if (error && error.code === '42703') {
       const fallbackQuery = supabase
@@ -113,6 +114,7 @@ export default async function CartPage() {
     itemsByStore[store.id].items.push({
       ...item,
       title: product.title,
+      gst_rate: product.gst_rate,
       price,
       size: variant.size,
       color: variant.color,

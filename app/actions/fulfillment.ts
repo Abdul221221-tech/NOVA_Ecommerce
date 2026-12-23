@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
 export async function updateOrderFulfillment(orderId: string, status: string, trackingNumber?: string) {
@@ -36,14 +37,18 @@ export async function updateOrderFulfillment(orderId: string, status: string, tr
   if (status === 'disputed' && !isCustomer) throw new Error('Only customers can dispute')
   if (['shipped', 'delivered'].includes(status) && !isSeller) throw new Error('Only sellers can fulfill')
 
-  const updateData: any = { status }
+  const updateData: { status: string, tracking_number?: string } = { status }
   if (trackingNumber !== undefined && isSeller) {
     updateData.tracking_number = trackingNumber
   }
 
-  const { error } = await supabase.from('orders').update(updateData).eq('id', orderId)
-  
-  if (error) throw new Error(error.message)
+  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const { data: updated, error } = await admin.from('orders').update(updateData).eq('id', orderId).eq('status', order.status).select('id')
+  if (error || !updated?.length) throw new Error('Unable to update order')
+  if (status !== order.status) {
+    const history = await admin.from('order_status_history').insert({ order_id: orderId, status, created_by: user.id, note: 'Fulfillment status updated' })
+    if (history.error) console.error('Unable to record fulfillment history', history.error.code)
+  }
   
   // Notify the other party
   try {

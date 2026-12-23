@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
+import { calculateGlobalTotals } from '@/lib/pricing'
 import { placeOrder, validateCouponAction } from '@/app/actions/checkout'
 import { getUserAddresses, addUserAddress, updateUserAddress, deleteUserAddress, Address, AddressInput } from '@/app/actions/addresses'
 import { useStorefront } from '@/components/storefront/StorefrontProvider'
@@ -167,8 +168,6 @@ export default function CheckoutFlow({ itemsByStore, profile }: CheckoutFlowProp
     }
   })
 
-  // We need to import calculateGlobalTotals. It's a client component, so we can require it.
-  const { calculateGlobalTotals } = require('@/lib/pricing')
   
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0
   const totals = calculateGlobalTotals(pricingInput, discountAmount)
@@ -208,6 +207,7 @@ export default function CheckoutFlow({ itemsByStore, profile }: CheckoutFlowProp
   }
 
   const handlePlaceOrder = async () => {
+    if (isPlacing) return
     let finalAddressData = null
     if (addressFormMode === 'list' && selectedAddressId) {
       finalAddressData = savedAddresses.find(a => a.id === selectedAddressId)
