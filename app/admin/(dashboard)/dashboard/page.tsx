@@ -48,7 +48,7 @@ export default async function AdminDashboardPage() {
     { title: 'Pending Products', value: pendingProducts || 0, icon: <Package className="w-5 h-5 text-amber-400" /> },
     { title: 'Total Orders', value: totalOrders || 0, icon: <ShoppingCart className="w-5 h-5 text-cyan-400" /> },
     { title: 'Pending Orders', value: pendingOrders || 0, icon: <ShoppingCart className="w-5 h-5 text-amber-400" /> },
-    { title: 'Total Revenue', value: `$${totalRevenue.toFixed(2)}`, icon: <DollarSign className="w-5 h-5 text-emerald-400" /> },
+    { title: 'Total Revenue', value: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(totalRevenue), icon: <DollarSign className="w-5 h-5 text-emerald-400" /> },
     { title: 'Pending Refunds', value: pendingRefunds || 0, icon: <RefreshCcw className="w-5 h-5 text-amber-400" /> },
   ]
 
