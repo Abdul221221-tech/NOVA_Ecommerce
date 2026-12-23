@@ -37,11 +37,14 @@ export default async function SellerLayout({
     redirect('/seller/login')
   }
   
-  const { data: store } = await supabase.from('stores').select('name').eq('owner_id', user.id).single()
+  const { data: store } = await supabase.from('stores').select('name, status').eq('owner_id', user.id).single()
   
   if (!store) {
     redirect('/seller/create-store')
   }
+
+  if (store.status === 'suspended') redirect('/seller/suspended')
+  if (store.status !== 'approved') redirect('/seller/pending')
 
   const storeName = store.name
   const notificationsData = await fetchNotifications()
