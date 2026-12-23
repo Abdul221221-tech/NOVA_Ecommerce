@@ -18,4 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npx --no-install tsc --noEmit
+      - name: TypeScript validation
+        if: ${{ !cancelled() }}
+        run: npx --no-install tsc --noEmit
