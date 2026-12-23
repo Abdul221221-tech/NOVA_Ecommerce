@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useRef } from 'react'
-import { motion, useInView, useReducedMotion } from 'framer-motion'
+import React from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 
 interface ScrollRevealProps {
   children: string
@@ -10,8 +10,6 @@ interface ScrollRevealProps {
 }
 
 export function ScrollReveal({ children, className, delay = 0 }: ScrollRevealProps) {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: "-10%" })
   const shouldReduceMotion = useReducedMotion()
 
   if (shouldReduceMotion) {
@@ -21,13 +19,15 @@ export function ScrollReveal({ children, className, delay = 0 }: ScrollRevealPro
   const words = children.split(" ")
 
   return (
-    <span ref={ref} className={className} style={{ display: 'inline-flex', flexWrap: 'wrap' }}>
+    <span className={className} style={{ display: 'inline-flex', flexWrap: 'wrap' }}>
       {words.map((word, i) => (
-        <span key={i} style={{ overflow: 'hidden', display: 'inline-block', marginRight: '0.25em' }}>
+        <span key={i} style={{ display: 'inline-block', marginRight: '0.25em' }}>
           <motion.span
             style={{ display: "inline-block" }}
-            initial={{ y: "100%", opacity: 0 }}
-            animate={isInView ? { y: 0, opacity: 1 } : { y: "100%", opacity: 0 }}
+            // Keep headings readable before hydration and on slow connections.
+            initial={false}
+            whileInView={{ y: [4, 0] }}
+            viewport={{ once: true, margin: '-10%' }}
             transition={{
               duration: 0.5,
               ease: [0.33, 1, 0.68, 1], // easeOutCubic
