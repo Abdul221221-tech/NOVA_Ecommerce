@@ -31,7 +31,11 @@ export default async function StorefrontLayout({
     const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single()
     profile = data
     role = profile?.role || user.user_metadata?.role || 'customer'
-    notificationsData = await fetchNotifications()
+    try {
+      notificationsData = await fetchNotifications()
+    } catch (error) {
+      console.error('Storefront notifications unavailable', error)
+    }
   }
 
   // Fetch dynamic categories/brands (only those with active products)
