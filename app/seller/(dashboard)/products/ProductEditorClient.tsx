@@ -212,7 +212,7 @@ export default function ProductEditorClient({
           price_override: v.price_override ? parseFloat(v.price_override.toString()) : null,
           stock_quantity: parseInt(v.stock_quantity.toString()) || 0
         })),
-        images: images.filter(Boolean).map(({ uploading, ...img }, i) => ({ ...img, sort_order: i })), // clean out UI state
+        images: images.filter(Boolean).map((img, i) => ({ ...(typeof img.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(img.id) ? { id: img.id } : {}), url: img.url, sort_order: i })), // clean out UI state
         model_url: modelUrl || null
       }
 
