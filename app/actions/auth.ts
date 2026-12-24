@@ -135,6 +135,9 @@ export async function signup(formData: FormData) {
   }
 
   const { email, password, name, role, currentPath, redirectTo } = parsed.data
+  const failurePath = role === 'seller' ? '/seller/signup' : '/signup'
+  let destination = failurePath + '?error=' + encodeURIComponent('Registration failed. Please try again.')
+  try {
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
   // 1. Create the user safely and auto-confirm them
@@ -149,24 +152,22 @@ export async function signup(formData: FormData) {
     if (error.message.includes('already been registered') || error.message.includes('already registered')) {
       const separator = currentPath.includes('?') ? '&' : '?'
       if (role === 'seller') {
-        return redirect(`/seller/login${separator}error=${encodeURIComponent('You already have a NOVA account. Please log in with your customer credentials to open a store.')}`)
+        destination = `/seller/login${separator}error=${encodeURIComponent('You already have a NOVA account. Please log in to continue.')}`
+      } else {
+        destination = `/login${separator}error=${encodeURIComponent('You already have an account. Please log in.')}`
       }
-      return redirect(`/login${separator}error=${encodeURIComponent('You already have an account. Please log in.')}`)
     }
-    const separator = currentPath.includes('?') ? '&' : '?'
-    return redirect(`${currentPath}${separator}error=${encodeURIComponent('Registration failed. Please try again.')}`)
-  }
-
-  if (data?.user) {
+  } else if (data?.user) {
     // 2. Failsafe profile creation
     const { data: existingProfile } = await adminClient.from('profiles').select('id').eq('id', data.user.id).single()
     if (!existingProfile) {
-      await adminClient.from('profiles').insert({
+      const { error: profileError } = await adminClient.from('profiles').insert({
         id: data.user.id,
         email: data.user.email,
         role: role,
         name: name
       })
+      if (profileError) throw profileError
     }
 
     // Automatically create the store for sellers during signup
@@ -176,30 +177,34 @@ export async function signup(formData: FormData) {
       
       const { data: existingStore } = await adminClient.from('stores').select('id').eq('owner_id', data.user.id).single()
       if (!existingStore) {
-        await adminClient.from('stores').insert({
+        const { error: storeError } = await adminClient.from('stores').insert({
           owner_id: data.user.id,
           name: name || 'My Store',
           slug: uniqueSlug,
           description: 'A premium store on NOVA.',
           status: 'pending'
         })
+        if (storeError) throw storeError
       }
     }
 
     // 3. Log the user in so their session is immediately ready
     const supabase = await createClient()
-    await supabase.auth.signInWithPassword({ email, password })
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    if (signInError) throw signInError
     
     try {
       await mergeGuestCart(data.user.id)
     } catch (e) {
       console.error("Failed to merge cart:", e)
     }
+    destination = role === 'seller' ? '/seller' : (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//') && !redirectTo.includes('\\') ? redirectTo : '/')
   }
-
-  if (role === 'seller') return redirect('/seller')
-  if (redirectTo && redirectTo.startsWith('/')) redirect(redirectTo)
-  redirect('/')
+  } catch (error) {
+    console.error('Registration stage failed', error instanceof Error ? error.name : 'database or authentication error')
+    destination = failurePath + '?error=' + encodeURIComponent('Registration could not finish. If your account was created, please log in to continue.')
+  }
+  redirect(destination)
 }
 
 export async function logout() {
