@@ -23,8 +23,8 @@ const ProductPayloadSchema = z.object({
   variants: z.array(z.object({
     id: z.string().optional(),
     sku: z.string().min(1, 'SKU is required'),
-    size: z.string().optional(),
-    color: z.string().optional(),
+    size: z.string().nullable().optional(),
+    color: z.string().nullable().optional(),
     price_override: z.number().nullable().optional(),
     stock_quantity: z.number().min(0)
   })).min(1, 'At least one variant is required'),
@@ -81,8 +81,8 @@ export async function upsertProduct(rawPayload: any) {
   let productId = payload.id
 
   if (productId) {
-    const { error } = await supabase.from('products').update(productData).eq('id', productId).eq('store_id', storeId)
-    if (error) {
+    const { data: updated, error } = await supabase.from('products').update(productData).eq('id', productId).eq('store_id', storeId).select('id').maybeSingle()
+    if (error || !updated) {
       console.error("Update error")
       throw new Error('Failed to update product')
     }
