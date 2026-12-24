@@ -71,7 +71,9 @@ export default function ProductEditorClient({
   const processImageFile = async (file: File, index: number) => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) { setImageError('Please log in again before uploading.'); return }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setImageError('Choose a JPEG, PNG or WebP image.'); return }
+    setImageError('')
 
     const fileExt = file.name.split('.').pop()
     const fileName = `${user.id}-${Math.random()}.${fileExt}`
@@ -154,7 +156,7 @@ export default function ProductEditorClient({
     newImages[targetIndex] = newImages[index]
     newImages[index] = temp
     
-    newImages.forEach((img, i) => img.sort_order = i)
+    newImages.forEach((img, i) => { if (img) img.sort_order = i })
     setImages(newImages)
   }
 
@@ -171,6 +173,10 @@ export default function ProductEditorClient({
     setSkuError('')
     setImageError('')
     
+    if (images.some(img => img?.uploading) || isUploadingModel) {
+      setImageError('Please wait for uploads to finish before saving.')
+      return
+    }
     if (images.filter(Boolean).length < 3) {
       setImageError('Please upload at least 3 images for this product.')
       return
@@ -217,6 +223,7 @@ export default function ProductEditorClient({
       }, 1000)
     } catch (error) {
       console.error(error)
+      setImageError('Product could not be saved. Please check the details and try again.')
       setIsSubmitting(false)
     }
   }
@@ -227,7 +234,7 @@ export default function ProductEditorClient({
         <h1 className="font-heading text-3xl font-bold">{initialData ? 'Edit Product' : 'New Product'}</h1>
         <div className="space-x-4 flex items-center">
           <Button type="button" variant="outline" onClick={() => router.push('/seller/products')}>Cancel</Button>
-          <Button type="submit" disabled={isSubmitting || submitSuccess} className="w-[140px] relative overflow-hidden transition-all duration-300">
+          <Button type="submit" disabled={isSubmitting || submitSuccess || images.some(img => img?.uploading) || isUploadingModel} className="w-[140px] relative overflow-hidden transition-all duration-300">
             <AnimatePresence mode="wait">
               {submitSuccess ? (
                 <motion.div
