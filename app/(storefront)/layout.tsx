@@ -38,15 +38,16 @@ export default async function StorefrontLayout({
     }
   }
 
-  // Fetch dynamic categories/brands (only those with active products)
-  const { data: catProducts } = await supabase.from('products').select('category_id').eq('status', 'active').not('category_id', 'is', null)
-  const activeCatIds = new Set(catProducts?.map(p => p.category_id))
-  
-  const { data: categories } = await supabase.from('categories').select('*').order('name')
-  const activeCategories = (categories || []).filter(c => activeCatIds.has(c.id))
-
-  const { data: brandProds } = await supabase.from('products').select('brand').eq('status', 'active').not('brand', 'is', null)
-  const activeBrands = brandProds ? (Array.from(new Set(brandProds.map(p => p.brand).filter(Boolean))) as string[]).sort() : []
+  // Load navigation data concurrently; a failed catalog request must not crash the layout.
+  const [productsResult, categoriesResult] = await Promise.allSettled([
+    supabase.from('products').select('category_id, brand').eq('status', 'active'),
+    supabase.from('categories').select('*').order('name'),
+  ])
+  const products = productsResult.status === 'fulfilled' ? productsResult.value.data || [] : []
+  const categories = categoriesResult.status === 'fulfilled' ? categoriesResult.value.data || [] : []
+  const activeCatIds = new Set(products.map(p => p.category_id))
+  const activeCategories = categories.filter(c => activeCatIds.has(c.id))
+  const activeBrands = (Array.from(new Set(products.map(p => p.brand).filter(Boolean))) as string[]).sort()
 
   return (
     <div className="flex min-h-[100dvh] flex-col pb-24 md:pb-0">
