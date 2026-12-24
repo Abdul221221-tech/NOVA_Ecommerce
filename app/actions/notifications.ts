@@ -98,19 +98,22 @@ export async function fetchNotifications() {
 
 export async function markAsRead(notificationId: string) {
   const supabase = await createClient()
-  
-  // Need admin client to update since RLS on reviews might prevent updating body
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return
+
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-  
-  // Get current body
-  const { data: review } = await adminClient.from('reviews').select('body').eq('id', notificationId).single()
+  const { data: review } = await adminClient.from('reviews').select('body')
+    .eq('id', notificationId).eq('customer_id', user.id)
+    .eq('product_id', NOTIFICATIONS_PRODUCT_ID).maybeSingle()
   if (!review) return
-  
+
   let payload = {} as any
-  try { payload = JSON.parse(review.body || '{}') } catch (e) {}
+  try { payload = JSON.parse(review.body || '{}') } catch { return }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return
   payload.is_read = true
-  
-  await adminClient.from('reviews').update({ body: JSON.stringify(payload) }).eq('id', notificationId)
+  await adminClient.from('reviews').update({ body: JSON.stringify(payload) })
+    .eq('id', notificationId).eq('customer_id', user.id)
+    .eq('product_id', NOTIFICATIONS_PRODUCT_ID)
 }
 
 export async function markAllAsRead() {
