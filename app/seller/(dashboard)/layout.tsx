@@ -44,7 +44,10 @@ export default async function SellerLayout({
   }
 
   const storeName = store.name
-  const notificationsData = await fetchNotifications()
+  const notificationsData = await fetchNotifications().catch(() => {
+    console.error('Seller notifications unavailable')
+    return { notifications: [], unreadCount: 0 }
+  })
 
   return (
     <div className="flex min-h-screen bg-surface-base">
