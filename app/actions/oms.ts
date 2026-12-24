@@ -423,8 +423,9 @@ export async function updateReturnExchangeStatus(type: 'return' | 'exchange', id
   const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
   const table = type === 'return' ? 'return_requests' : 'exchange_requests'
   
-  const { error } = await adminClient.from(table).update({ status }).eq('id', id)
+  const { data: updatedRequest, error } = await adminClient.from(table).update({ status }).eq('id', id).eq('order_id', orderId).select('id').maybeSingle()
   if (error) throw new Error(error.message)
+  if (!updatedRequest) throw new Error('Request does not belong to this order')
 
   
   // Sync back to order status if we approved/rejected
